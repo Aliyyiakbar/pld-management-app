@@ -267,7 +267,7 @@ router.post('/evaluate', authMiddleware, async (req, res) => {
 
         if (scan.safe) {
             // ⚡ SAFE → Real execution (fast, <100ms)
-            executionResult = runCode(language, code);
+            executionResult = await runCode(language, code);
             executionResult.executionMode = 'real';
             
             // STEP 2: If tutor mode ON, get AI feedback too

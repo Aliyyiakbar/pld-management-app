@@ -1,241 +1,177 @@
-const { execSync } = require('child_process');
+// server/services/codeRunner.js
+//
+// Sandboxed code execution. Non-blocking (async execFile — the event loop
+// is never frozen, even while a student's infinite loop burns its 5s),
+// shell-free (execFile with argument arrays — no shell interpolation),
+// and self-cleaning (every execution gets its own temp subdirectory which
+// is removed afterwards, so compiled artifacts can't accumulate).
+
+const { execFile } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
 const TEMP_DIR = path.join(__dirname, '..', 'temp');
 const TIMEOUT = 5000; // 5 seconds max
+const MAX_OUTPUT = 1024 * 10; // 10KB max output
 
-// Ensure temp directory exists
 if (!fs.existsSync(TEMP_DIR)) {
   fs.mkdirSync(TEMP_DIR, { recursive: true });
 }
 
-function runCode(language, code) {
+function execFileAsync(command, args, options) {
+  return new Promise((resolve, reject) => {
+    execFile(command, args, options, (error, stdout, stderr) => {
+      if (error) {
+        error.stdout = stdout;
+        error.stderr = stderr;
+        reject(error);
+      } else {
+        resolve({ stdout, stderr });
+      }
+    });
+  });
+}
+
+function baseOptions(cwd) {
+  return {
+    timeout: TIMEOUT,
+    maxBuffer: MAX_OUTPUT,
+    cwd,
+    env: { PATH: process.env.PATH }, // minimal env, no secrets
+    killSignal: 'SIGKILL'
+  };
+}
+
+async function runCode(language, code) {
   const id = crypto.randomBytes(8).toString('hex');
   const startTime = Date.now();
-  
+  const workDir = path.join(TEMP_DIR, id);
+  fs.mkdirSync(workDir, { recursive: true });
+
   try {
     switch (language) {
       case 'python':
-        return runPython(id, code, startTime);
+        return await runPython(workDir, code, startTime);
       case 'javascript':
-        return runJavaScript(id, code, startTime);
+        return await runJavaScript(workDir, code, startTime);
       case 'java':
-        return runJava(id, code, startTime);
+        return await runJava(workDir, code, startTime);
       case 'c':
-        return runC(id, code, startTime);
+        return await runC(workDir, code, startTime);
       case 'cpp':
-        return runCpp(id, code, startTime);
+        return await runCpp(workDir, code, startTime);
       case 'csharp':
-        return runCSharp(id, code, startTime);
+        return await runCSharp(workDir, code, startTime);
       default:
         return { success: false, output: 'Language not supported for execution', exitCode: 1 };
     }
   } finally {
-    // ALWAYS clean up temp files
-    cleanupTempFiles(id);
+    cleanup(workDir);
   }
 }
 
-function runPython(id, code, startTime) {
-  const filePath = path.join(TEMP_DIR, `${id}.py`);
-  fs.writeFileSync(filePath, code);
-  
-  let pythonCmd = 'python3';
-  if (process.platform === 'win32') {
-    pythonCmd = 'python';
-  }
+function success(output, startTime) {
+  return {
+    success: true,
+    output,
+    exitCode: 0,
+    executionTime: Date.now() - startTime
+  };
+}
 
+async function runPython(workDir, code, startTime) {
+  const filePath = path.join(workDir, 'main.py');
+  fs.writeFileSync(filePath, code);
+
+  const pythonCmd = process.platform === 'win32' ? 'python' : 'python3';
   try {
-    const output = execSync(`${pythonCmd} "${filePath}"`, {
-      timeout: TIMEOUT,
-      maxBuffer: 1024 * 10, // 10KB max output
-      cwd: TEMP_DIR,
-      env: { PATH: process.env.PATH }, // minimal env, no secrets
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    return {
-      success: true,
-      output: output.toString(),
-      exitCode: 0,
-      executionTime: Date.now() - startTime
-    };
+    const { stdout } = await execFileAsync(pythonCmd, [filePath], baseOptions(workDir));
+    return success(stdout, startTime);
   } catch (error) {
-    // If python3 fails on windows/linux, try python as fallback just in case
     if (error.code === 'ENOENT' && pythonCmd === 'python3') {
-        try {
-            const output2 = execSync(`python "${filePath}"`, {
-              timeout: TIMEOUT,
-              maxBuffer: 1024 * 10,
-              cwd: TEMP_DIR,
-              env: { PATH: process.env.PATH },
-              stdio: ['pipe', 'pipe', 'pipe']
-            });
-            return {
-              success: true,
-              output: output2.toString(),
-              exitCode: 0,
-              executionTime: Date.now() - startTime
-            };
-        } catch (err2) {
-            return handleExecError(err2, startTime);
-        }
+      try {
+        const { stdout } = await execFileAsync('python', [filePath], baseOptions(workDir));
+        return success(stdout, startTime);
+      } catch (err2) {
+        return handleExecError(err2, startTime);
+      }
     }
     return handleExecError(error, startTime);
   }
 }
 
-function runJavaScript(id, code, startTime) {
-  const filePath = path.join(TEMP_DIR, `${id}.js`);
+async function runJavaScript(workDir, code, startTime) {
+  const filePath = path.join(workDir, 'main.js');
   fs.writeFileSync(filePath, code);
-  
+
   try {
-    const output = execSync(`node "${filePath}"`, {
-      timeout: TIMEOUT,
-      maxBuffer: 1024 * 10,
-      cwd: TEMP_DIR,
-      env: { PATH: process.env.PATH },
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    return {
-      success: true,
-      output: output.toString(),
-      exitCode: 0,
-      executionTime: Date.now() - startTime
-    };
+    const { stdout } = await execFileAsync('node', [filePath], baseOptions(workDir));
+    return success(stdout, startTime);
   } catch (error) {
     return handleExecError(error, startTime);
   }
 }
 
-function runC(id, code, startTime) {
-  const srcPath = path.join(TEMP_DIR, `${id}.c`);
-  const outPath = path.join(TEMP_DIR, `${id}.out`);
+async function runC(workDir, code, startTime) {
+  const srcPath = path.join(workDir, 'main.c');
+  const outPath = path.join(workDir, 'main.out');
   fs.writeFileSync(srcPath, code);
-  
+
   try {
-    // Compile
-    execSync(`gcc "${srcPath}" -o "${outPath}" -lm`, {
-      timeout: TIMEOUT,
-      cwd: TEMP_DIR,
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    // Run
-    const output = execSync(`"${outPath}"`, {
-      timeout: TIMEOUT,
-      maxBuffer: 1024 * 10,
-      cwd: TEMP_DIR,
-      env: { PATH: process.env.PATH },
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    return {
-      success: true,
-      output: output.toString(),
-      exitCode: 0,
-      executionTime: Date.now() - startTime
-    };
+    await execFileAsync('gcc', [srcPath, '-o', outPath, '-lm'], baseOptions(workDir));
+    const { stdout } = await execFileAsync(outPath, [], baseOptions(workDir));
+    return success(stdout, startTime);
   } catch (error) {
     return handleExecError(error, startTime);
   }
 }
 
-function runCpp(id, code, startTime) {
-  const srcPath = path.join(TEMP_DIR, `${id}.cpp`);
-  const outPath = path.join(TEMP_DIR, `${id}.out`);
+async function runCpp(workDir, code, startTime) {
+  const srcPath = path.join(workDir, 'main.cpp');
+  const outPath = path.join(workDir, 'main.out');
   fs.writeFileSync(srcPath, code);
-  
+
   try {
-    execSync(`g++ "${srcPath}" -o "${outPath}"`, {
-      timeout: TIMEOUT,
-      cwd: TEMP_DIR,
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    const output = execSync(`"${outPath}"`, {
-      timeout: TIMEOUT,
-      maxBuffer: 1024 * 10,
-      cwd: TEMP_DIR,
-      env: { PATH: process.env.PATH },
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    return {
-      success: true,
-      output: output.toString(),
-      exitCode: 0,
-      executionTime: Date.now() - startTime
-    };
+    await execFileAsync('g++', [srcPath, '-o', outPath], baseOptions(workDir));
+    const { stdout } = await execFileAsync(outPath, [], baseOptions(workDir));
+    return success(stdout, startTime);
   } catch (error) {
     return handleExecError(error, startTime);
   }
 }
 
-function runJava(id, code, startTime) {
-  // Extract class name from code
+async function runJava(workDir, code, startTime) {
   const classMatch = code.match(/class\s+(\w+)/);
   const className = classMatch ? classMatch[1] : 'Main';
-  
-  const filePath = path.join(TEMP_DIR, `${className}.java`);
+
+  const filePath = path.join(workDir, `${className}.java`);
   fs.writeFileSync(filePath, code);
-  
+
   try {
-    execSync(`javac "${filePath}"`, {
-      timeout: TIMEOUT,
-      cwd: TEMP_DIR,
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    const output = execSync(`java -cp "${TEMP_DIR}" ${className}`, {
-      timeout: TIMEOUT,
-      maxBuffer: 1024 * 10,
-      cwd: TEMP_DIR,
-      env: { PATH: process.env.PATH },
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    return {
-      success: true,
-      output: output.toString(),
-      exitCode: 0,
-      executionTime: Date.now() - startTime
-    };
+    await execFileAsync('javac', [filePath], baseOptions(workDir));
+    const { stdout } = await execFileAsync('java', ['-cp', workDir, className], baseOptions(workDir));
+    return success(stdout, startTime);
   } catch (error) {
     return handleExecError(error, startTime);
   }
 }
 
-function runCSharp(id, code, startTime) {
-  const filePath = path.join(TEMP_DIR, `${id}.cs`);
+async function runCSharp(workDir, code, startTime) {
+  const filePath = path.join(workDir, 'main.cs');
   fs.writeFileSync(filePath, code);
-  
+
   try {
-    const output = execSync(`dotnet-script "${filePath}"`, {
-      timeout: TIMEOUT,
-      maxBuffer: 1024 * 10,
-      cwd: TEMP_DIR,
-      env: { PATH: process.env.PATH },
-      stdio: ['pipe', 'pipe', 'pipe']
-    });
-    
-    return {
-      success: true,
-      output: output.toString(),
-      exitCode: 0,
-      executionTime: Date.now() - startTime
-    };
+    const { stdout } = await execFileAsync('dotnet-script', [filePath], baseOptions(workDir));
+    return success(stdout, startTime);
   } catch (error) {
     return handleExecError(error, startTime);
   }
 }
 
 function handleExecError(error, startTime) {
-  // Timeout
-  if (error.killed) {
+  // Timeout — killed by the timeout option
+  if (error.killed || error.signal === 'SIGKILL' || error.signal === 'SIGTERM') {
     return {
       success: false,
       output: 'Error: Code execution timed out (5 second limit)',
@@ -244,34 +180,27 @@ function handleExecError(error, startTime) {
     };
   }
 
-  // Get stderr output
   let errorOutput = error.stderr?.toString() || error.message || 'Unknown error';
-  
-  // STRIP server paths from error messages
-  errorOutput = errorOutput.replace(/\/.*?temp\//g, '');
-  errorOutput = errorOutput.replace(/\\.*?temp\\/g, '');
-  errorOutput = errorOutput.replace(/C:\\.*?temp\\/gi, '');
-  errorOutput = errorOutput.replace(/[a-f0-9]{16}\./g, ''); // remove hash IDs
+
+  // Strip server paths and temp dir names from error messages
+  errorOutput = errorOutput.replace(/[^\s]*temp[^\s]*[\\/][a-f0-9]{16}[\\/]/g, '');
+  errorOutput = errorOutput.replace(/[^\s]*temp[\\/][a-f0-9]{16}[\\/]/g, '');
+  errorOutput = errorOutput.replace(/main\.(py|js|c|cpp|cs|java)/g, 'main.$1');
 
   return {
     success: false,
-    output: errorOutput,
-    exitCode: error.status || 1,
+    output: errorOutput.trim() || 'Unknown error',
+    exitCode: typeof error.code === 'number' ? error.code : 1,
     executionTime: Date.now() - startTime
   };
 }
 
-function cleanupTempFiles(id) {
+function cleanup(workDir) {
   try {
-    const files = fs.readdirSync(TEMP_DIR);
-    for (const file of files) {
-      if (file.startsWith(id)) {
-        fs.unlinkSync(path.join(TEMP_DIR, file));
-      }
-    }
+    fs.rmSync(workDir, { recursive: true, force: true });
   } catch (e) {
     // Ignore cleanup errors
   }
 }
 
-module.exports = { runCode };
+module.exports = { runCode, TIMEOUT };
