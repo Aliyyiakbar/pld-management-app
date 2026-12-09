@@ -1,5 +1,26 @@
 # Deployment Guide
 
+## Option A — single container (simplest)
+
+The root `Dockerfile` builds the client and serves everything from one Node process —
+one Render web service, no Vercel needed:
+
+```bash
+docker build -t pld .
+docker run -p 5000:5000 \
+  -e SUPABASE_URL=... -e SUPABASE_KEY=... \
+  -e JWT_SECRET=... -e ADMIN_PASSWORD=... \
+  -e DISCORD_TOKEN=... \
+  pld
+```
+
+On Render: New Web Service → Docker → point at the repo root. Set the env vars in the
+dashboard. The client is built inside the image and served at `/`.
+
+Zero-config demo (in-memory data, no Supabase): `docker run -p 5000:5000 -e PLD_DEMO_MODE=1 pld`
+
+## Option B — split deployment (Render API + Vercel client)
+
 ## Backend (Render)
 
 1. Create a new **Web Service** on Render pointed at this repo.

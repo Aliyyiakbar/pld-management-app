@@ -172,17 +172,25 @@ app.use('/api/ai', require('./routes/ai'));
 
 
 app.get('/', (req, res, next) => {
-    // In demo mode the built client owns '/', the JSON banner is API-only mode.
-    if (process.env.PLD_DEMO_MODE === '1') return next();
+    // When a client build is present the SPA owns '/'; the JSON banner is API-only mode.
+    const path = require('path');
+    const fs = require('fs');
+    const clientDist = process.env.PLD_CLIENT_DIST
+        ? path.resolve(process.env.PLD_CLIENT_DIST)
+        : path.join(__dirname, '..', 'client', 'dist');
+    if (fs.existsSync(path.join(clientDist, 'index.html'))) return next();
     res.send('PLD Management API is running');
 });
 
-// Demo mode: serve the built client from the same origin so the whole app
-// is a single process (the client calls relative /api paths). Must register
-// before the API 404 catch-all.
-if (process.env.PLD_DEMO_MODE === '1') {
+// Serve the built client from the same origin whenever the build exists —
+// single-process deployments (one Docker container, one Render service) need
+// no separate static host. The client calls relative /api paths.
+// Must register before the API 404 catch-all.
+{
     const path = require('path');
-    const clientDist = path.join(__dirname, '..', 'client', 'dist');
+    const clientDist = process.env.PLD_CLIENT_DIST
+        ? path.resolve(process.env.PLD_CLIENT_DIST)
+        : path.join(__dirname, '..', 'client', 'dist');
     const fs = require('fs');
     if (fs.existsSync(path.join(clientDist, 'index.html'))) {
         app.use(express.static(clientDist));
@@ -190,7 +198,7 @@ if (process.env.PLD_DEMO_MODE === '1') {
             if (req.path.startsWith('/api/')) return next();
             res.sendFile(path.join(clientDist, 'index.html'));
         });
-        console.log('[DEMO MODE] Serving client build from /client/dist');
+        console.log('[STATIC] Serving client build from', clientDist);
     }
 }
 
