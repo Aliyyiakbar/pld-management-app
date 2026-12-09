@@ -40,6 +40,11 @@ const features = [
         icon: Mic,
         title: 'SmartMic Transcription',
         description: 'Mentors pace the room with a phone: record a student\'s spoken answer, AI transcribes it in seconds — Azerbaijani, English, Russian or Turkish — and files it into their session notes.'
+    },
+    {
+        icon: Shield,
+        title: 'Secure by Design',
+        description: 'Sandboxed code execution with per-language static scanning, rotating refresh tokens, strict role-based access on every endpoint, and grades visible only to their owner.'
     }
 ];
 
