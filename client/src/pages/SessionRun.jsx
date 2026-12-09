@@ -216,14 +216,19 @@ export default function SessionRun() {
 
         const failed = [];
         let generated = 0;
-        for (const student of session.students) {
+        const queue = session.students.filter((student) => {
             if (student.status === 'absent') {
                 console.log(`Skipping AI report for absent student: ${student.name}`);
-                continue;
+                return false;
             }
-            if (newResults[student.id]) continue;
+            return !newResults[student.id];
+        });
 
-            setGeneratingStudent(student.id);
+        // Parallel generation in small chunks — sequential AI calls made report
+        // generation painfully slow for a full group. 3 concurrent requests keep
+        // provider rate limits safe while cutting wall time ~3x.
+        const CHUNK = 3;
+        const generateOne = async (student) => {
             try {
                 const feedback = await generateFeedback(student.name, session.topicName || session.groupName, student.notes || "Participated in session.");
                 newResults[student.id] = feedback;
@@ -236,6 +241,11 @@ export default function SessionRun() {
                 console.error(`Feedback generation failed for ${student.name}:`, err);
                 failed.push(student.name);
             }
+        };
+        for (let i = 0; i < queue.length; i += CHUNK) {
+            const chunk = queue.slice(i, i + CHUNK);
+            setGeneratingStudent(chunk.map((s) => s.id).join(','));
+            await Promise.all(chunk.map(generateOne));
         }
         setGeneratingStudent(null);
         setGenerating(false);
@@ -697,7 +707,7 @@ export default function SessionRun() {
                                 <div style={{ flex: 1, whiteSpace: 'pre-wrap', fontSize: '0.95rem', overflowY: 'auto', maxHeight: '500px', background: 'var(--bg-app)', padding: '1.25rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-color)' }}>
                                     {results[currentStudent.id]}
                                 </div>
-                            ) : generatingStudent === currentStudent.id ? (
+                            ) : (generatingStudent || '').split(',').includes(currentStudent.id) ? (
                                 <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-secondary)', border: '2px dashed var(--color-primary)', borderRadius: 'var(--radius-sm)', padding: '2rem', background: 'rgba(var(--color-primary-rgb, 67, 97, 238), 0.05)' }}>
                                     <div style={{ textAlign: 'center' }}>
                                         <div className="spinner" style={{ margin: '0 auto 1rem auto' }}></div>
