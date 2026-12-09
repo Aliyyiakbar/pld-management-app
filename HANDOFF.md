@@ -167,3 +167,23 @@ Full suite: **13 test files, 0 failures** · client build green.
   rotation, reuse detection with family-wide revocation, expiry, orphan tokens.
 - Added GitHub Actions CI: server test suite + client production build on every push/PR.
 
+## Round 7 — admin auth redesign, join enforcement, discordId lock
+
+- **Critical**: admin password was a `VITE_` env var compiled into the public client
+  bundle — full admin access was extractable by anyone. Replaced with server-verified
+  `POST /api/auth/admin-login` (timing-safe, server-only `ADMIN_PASSWORD`) issuing an
+  8h admin JWT; the `x-admin-password` bypass header is removed entirely.
+  **Deployment note**: set `ADMIN_PASSWORD` on the server; the old shared password
+  must be considered compromised and rotated.
+- **Critical**: `/api/auth/register` required no proof of Discord ownership — anyone
+  could register as any guild member (incl. mentors) and inherit their role. Verify
+  flow now leaves a 15-minute proof entry consumed by registration.
+- Students can no longer edit their `discordId` in profile settings (identity anchor).
+- Session join enforces listing rules server-side: no completed sessions, major must match.
+- Workshop permission discord matching is case-insensitive (was case-sensitive).
+- Student roster list endpoint restricted to mentor/admin.
+- Admins can no longer delete their own account.
+- Regression tests added for the registration proof requirement (3 cases).
+- Landing page: how-it-works section, entrance animations. Workshop polling pauses
+  in background tabs.
+
