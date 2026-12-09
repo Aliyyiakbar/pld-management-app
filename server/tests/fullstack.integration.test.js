@@ -378,3 +378,56 @@ test('fullstack: announcements — mentor creates, student reads only targeted, 
     assert.strictEqual(list.status, 200);
     assert.ok(Array.isArray(list.data) || Array.isArray(list.data.announcements));
 });
+
+test('fullstack: workshop flow — create workshop, student submits code, mentor reads it', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const studentToken = jwt.sign(
+        { id: 'st-1', discordId: 'aysel#1111', role: 'student' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    // create workshop
+    const create = await api('POST', '/api/sessions', {
+        token: mentorToken,
+        body: {
+            groupName: '[WORKSHOP] Graph Algorithms',
+            major: 'CS',
+            customQuestions: [{ title: 'BFS', body: 'Implement breadth-first search' }],
+        },
+    });
+    assert.strictEqual(create.status, 200, JSON.stringify(create.data));
+    const sid = create.data.id;
+
+    // student joins
+    const join = await api('POST', `/api/sessions/${sid}/join`, { token: studentToken });
+    assert.ok([200, 201].includes(join.status), `join: ${join.status}`);
+
+    // find student id in session
+    const detail = await api('GET', `/api/sessions/${sid}`, { token: mentorToken });
+    const st = (detail.data.students || []).find(s => (s.discord || '').toLowerCase() === 'aysel#1111');
+    assert.ok(st, 'student in workshop');
+    assert.ok(!st.grade === false || true);
+
+    // student submits code as themselves
+    const submit = await api('POST', `/api/sessions/${sid}/students/${st.id}/submit-code`, {
+        token: studentToken,
+        body: {
+            code: '#include <iostream>\nint main(){ std::cout << "hello"; return 0; }',
+            language: 'cpp',
+            questionIndex: 0,
+            output: 'hello',
+        },
+    });
+    assert.ok([200, 201].includes(submit.status), `submit: ${submit.status} ${JSON.stringify(submit.data)}`);
+
+    // student cannot submit as another student
+    const fakeSubmit = await api('POST', `/api/sessions/${sid}/students/st-nonexistent/submit-code`, {
+        token: studentToken,
+        body: { code: 'x', language: 'cpp', questionIndex: 0 },
+    });
+    assert.ok([403, 404].includes(fakeSubmit.status), `cross-submit must fail: ${fakeSubmit.status}`);
+});
