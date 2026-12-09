@@ -151,3 +151,19 @@ Full suite: **13 test files, 0 failures** · client build green.
 - Self-only code submission: students can't write into another student's submission record
 - Public DM-triggering endpoints (/register, /verify) rate-limited — they were a free Discord spam relay
 - Verification codes: 5-attempt cap per code
+
+## Round 6 — dependency audit, password-hash leak, circular require, auth tests
+
+- `npm audit fix` on both packages: server 27 → 3 moderate vulns, client → 0.
+- `/api/users/admin` no longer returns password hashes (stripped server-side even for admins).
+- **Critical architecture fix**: `authController` circularly required `../index` for the
+  verification-code map while `routes/register.js`/`routes/verify.js` used
+  `utils/verificationStore` — two disjoint stores. Depending on module load order,
+  Discord verification codes could land in a store the verify endpoint never reads.
+  Unified on `utils/verificationStore`; `index.js` re-exports it for compat.
+- Question set update/delete now return 404 (not 500/false success) when the set is
+  missing or owned by another mentor.
+- New `tests/auth-flow.integration.test.js` — 6 tests over the refresh-token lifecycle:
+  rotation, reuse detection with family-wide revocation, expiry, orphan tokens.
+- Added GitHub Actions CI: server test suite + client production build on every push/PR.
+
