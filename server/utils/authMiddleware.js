@@ -8,9 +8,17 @@ module.exports = (req, res, next) => {
     const adminPass = req.headers['x-admin-password'];
     const validAdminPass = process.env.VITE_ADMIN_PASSWORD || process.env.ADMIN_PASSWORD;
 
-    if (adminPass && validAdminPass && adminPass === validAdminPass) {
-        req.user = { id: 'admin', role: 'admin' };
-        return next();
+    if (adminPass && validAdminPass) {
+        // Constant-time comparison — the admin password is a bearer secret
+        // on every endpoint, so even a theoretical timing oracle matters.
+        const crypto = require('crypto');
+        const a = Buffer.from(String(adminPass));
+        const b = Buffer.from(String(validAdminPass));
+        const match = a.length === b.length && crypto.timingSafeEqual(a, b);
+        if (match) {
+            req.user = { id: 'admin', role: 'admin' };
+            return next();
+        }
     }
 
     const authHeader = req.headers.authorization;
