@@ -131,7 +131,16 @@ router.get('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
 router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { name, discord, major } = req.body;
-        const student = await studentModel.addStudent(req.user.id, name, discord, major);
+        if (typeof name !== 'string' || !name.trim()) {
+            return res.status(400).json({ error: 'Student name is required' });
+        }
+        if (name.length > 120) {
+            return res.status(400).json({ error: 'Student name must be at most 120 characters' });
+        }
+        if (discord !== undefined && discord !== null && typeof discord !== 'string') {
+            return res.status(400).json({ error: 'discord must be a string' });
+        }
+        const student = await studentModel.addStudent(req.user.id, name.trim(), (discord || '').trim(), major);
 
         // Auto-verify: check Discord membership immediately
         if (student && discord) {

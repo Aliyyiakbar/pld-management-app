@@ -69,7 +69,20 @@ router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
         if (!topic || !questions || !Array.isArray(questions)) {
             return res.status(400).json({ error: 'Topic and questions array are required' });
         }
-        const set = await questionModel.addQuestionSet(req.user.id, topic, questions, major);
+        if (typeof topic !== 'string' || topic.length > 200) {
+            return res.status(400).json({ error: 'Topic must be a string of at most 200 characters' });
+        }
+        if (questions.length === 0) {
+            return res.status(400).json({ error: 'At least one question is required' });
+        }
+        const hasEmpty = questions.some(item => {
+            const text = typeof item === 'string' ? item : (item && item.text);
+            return typeof text !== 'string' || !text.trim();
+        });
+        if (hasEmpty) {
+            return res.status(400).json({ error: 'Questions must have non-empty text' });
+        }
+        const set = await questionModel.addQuestionSet(req.user.id, topic.trim(), questions, major);
         res.json(set);
     } catch (err) {
         console.error('[ERROR]', err);

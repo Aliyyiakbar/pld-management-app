@@ -51,6 +51,16 @@ router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
         if (!title || !message || !target) {
             return res.status(400).json({ error: 'title, message, and target are required' });
         }
+        const VALID_TARGETS = ['all', 'mentors', 'students', 'selected'];
+        if (!VALID_TARGETS.includes(target)) {
+            return res.status(400).json({ error: `target must be one of: ${VALID_TARGETS.join(', ')}` });
+        }
+        if (typeof title !== 'string' || title.length > 200 || typeof message !== 'string' || message.length > 5000) {
+            return res.status(400).json({ error: 'title must be <= 200 chars, message <= 5000 chars' });
+        }
+        if (target === 'selected' && recipientDiscords !== undefined && !Array.isArray(recipientDiscords)) {
+            return res.status(400).json({ error: 'recipientDiscords must be an array' });
+        }
 
         let recipients = [];
         if (target === 'selected' && Array.isArray(recipientDiscords) && recipientDiscords.length > 0) {
