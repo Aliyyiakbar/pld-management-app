@@ -756,3 +756,64 @@ test('fullstack: workshop flow — create with custom questions, student joins, 
     const subs = entryAfter.submissions || {};
     assert.ok(Object.keys(subs).length >= 1, 'submission stored on student record');
 });
+
+test('fullstack: announcements — mentor creates, student reads, student cannot create', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const studentToken = jwt.sign(
+        { id: 'st-1', discordId: 'aysel#1111', role: 'student' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    const denied = await api('POST', '/api/announcements', {
+        token: studentToken,
+        body: { title: 'X', message: 'Y', target: 'all' },
+    });
+    assert.strictEqual(denied.status, 403);
+
+    const create = await api('POST', '/api/announcements', {
+        token: mentorToken,
+        body: { title: 'Integration Ann', message: 'Hello students', target: 'all' },
+    });
+    assert.strictEqual(create.status, 200, `create: ${JSON.stringify(create.data)}`);
+
+    const list = await api('GET', '/api/announcements', { token: studentToken });
+    assert.strictEqual(list.status, 200);
+    const items = Array.isArray(list.data) ? list.data : (list.data.announcements || []);
+    assert.ok(items.some(a => a.title === 'Integration Ann'), 'student sees the announcement');
+});
+
+test('fullstack: question bank — CRUD ownership, mentor isolation', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const otherMentorToken = jwt.sign(
+        { id: 'u-mentor-2', discordId: 'other#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    const create = await api('POST', '/api/questions', {
+        token: mentorToken,
+        body: { topic: 'Ownership Test Set', questions: [{ text: 'Q1' }], major: 'CS' },
+    });
+    assert.strictEqual(create.status, 200, `create: ${JSON.stringify(create.data)}`);
+    const qid = create.data.id;
+
+    // owner sees it in their list
+    const mine = await api('GET', '/api/questions', { token: mentorToken });
+    const myItems = Array.isArray(mine.data) ? mine.data : (mine.data.questions || mine.data.sets || []);
+    assert.ok(myItems.some(q => q.id === qid), 'owner sees own set');
+
+    // other mentor must NOT see it (or if shared-visible, must not delete it)
+    const del = await api('DELETE', `/api/questions/${qid}`, { token: otherMentorToken });
+    assert.ok([403, 404].includes(del.status), `other mentor delete blocked, got ${del.status}`);
+
+    // owner can delete
+    const delOwn = await api('DELETE', `/api/questions/${qid}`, { token: mentorToken });
+    assert.strictEqual(delOwn.status, 200);
+});
