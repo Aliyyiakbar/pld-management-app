@@ -171,15 +171,35 @@ app.use('/api/majors', require('./routes/majors'));
 app.use('/api/ai', require('./routes/ai'));
 
 
-app.get('/', (req, res) => {
+app.get('/', (req, res, next) => {
+    // In demo mode the built client owns '/', the JSON banner is API-only mode.
+    if (process.env.PLD_DEMO_MODE === '1') return next();
     res.send('PLD Management API is running');
 });
+
+// Demo mode: serve the built client from the same origin so the whole app
+// is a single process (the client calls relative /api paths). Must register
+// before the API 404 catch-all.
+if (process.env.PLD_DEMO_MODE === '1') {
+    const path = require('path');
+    const clientDist = path.join(__dirname, '..', 'client', 'dist');
+    const fs = require('fs');
+    if (fs.existsSync(path.join(clientDist, 'index.html'))) {
+        app.use(express.static(clientDist));
+        app.get('*', (req, res, next) => {
+            if (req.path.startsWith('/api/')) return next();
+            res.sendFile(path.join(clientDist, 'index.html'));
+        });
+        console.log('[DEMO MODE] Serving client build from /client/dist');
+    }
+}
 
 // Catch-all 404 for debugging
 app.use((req, res) => {
     console.warn(`[404] No route found for: ${req.method} ${req.originalUrl}`);
     res.status(404).json({ error: `Route not found: ${req.method} ${req.originalUrl}` });
 });
+
 
 
 // Export the app so tests can boot the real server in-process;
