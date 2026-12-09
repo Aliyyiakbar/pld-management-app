@@ -43,6 +43,7 @@ const AdminLogin = lazy(() => import('./pages/AdminLogin'));
 const Calendar = lazy(() => import('./pages/Calendar'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Announcements = lazy(() => import('./pages/Announcements'));
+const SmartMicRemote = lazy(() => import('./pages/SmartMicRemote'));
 
 const LazyFallback = (
     <div className="loading-container">
@@ -130,6 +131,12 @@ export default function App() {
             <Route path="/questions" element={
               <MentorRoute>
                 <Questions />
+              </MentorRoute>
+            } />
+
+            <Route path="/smart-mic" element={
+              <MentorRoute>
+                <SmartMicRemote />
               </MentorRoute>
             } />
             

@@ -586,4 +586,42 @@ router.post('/generate-feedback', authMiddleware, aiLimiter, async (req, res) =>
     }
 });
 
+
+// --- Audio transcription (SmartMic) ---
+// Mentor records a student's spoken answer on their phone; audio is
+// transcribed by Gemini multimodal. Memory storage only — audio never
+// touches disk. 10 MB cap ~ several minutes of compressed webm/opus.
+const multer = require('multer');
+const { transcribeAudio } = require('../services/aiClient');
+const transcribeUpload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 10 * 1024 * 1024, files: 1 },
+});
+
+const transcribeLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => req.user?.id || req.ip,
+    message: { error: 'Transcription rate limit reached. Please wait a few minutes.' }
+});
+
+router.post('/transcribe', authMiddleware, transcribeLimiter, transcribeUpload.single('audio'), async (req, res) => {
+    try {
+        if (!req.file || !req.file.buffer || req.file.buffer.length === 0) {
+            return res.status(400).json({ error: 'No audio file provided' });
+        }
+        const mimeType = req.file.mimetype || 'audio/webm';
+        if (!mimeType.startsWith('audio/') && mimeType !== 'video/webm') {
+            return res.status(400).json({ error: 'File must be audio' });
+        }
+        const transcript = await transcribeAudio(req.file.buffer, mimeType);
+        res.json({ transcript });
+    } catch (err) {
+        console.error('[transcribe]', err.message);
+        res.status(502).json({ error: 'Transcription failed: ' + err.message });
+    }
+});
+
 module.exports = router;

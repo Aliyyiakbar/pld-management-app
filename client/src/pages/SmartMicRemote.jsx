@@ -1,127 +1,90 @@
 import React, { useState, useRef, useEffect } from 'react';
-
-// Mock student data for the grid
-const STUDENTS = [
-    { id: '1', name: 'jalal', avatar: '👨‍💻' },
-    { id: '2', name: 'Student 2', avatar: '👩‍💻' },
-    { id: '3', name: 'Student 3', avatar: '🧑‍💻' },
-    { id: '4', name: 'Student 4', avatar: '👨‍🎓' },
-    { id: '5', name: 'Student 5', avatar: '👩‍🎓' },
-];
+import { useNavigate } from 'react-router-dom';
+import { Mic, Square, ArrowLeft, Save, Loader, User } from 'lucide-react';
+import { getSessions, saveStudentNotes } from '../api';
+import api from '../api';
+import { useToast } from '../context/ToastContext';
+import '../pages/Dashboard.css';
 
 export default function SmartMicRemote() {
+    const navigate = useNavigate();
+    const { showToast } = useToast();
+
+    const [sessions, setSessions] = useState([]);
+    const [sessionId, setSessionId] = useState('');
+    const [students, setStudents] = useState([]);
     const [selectedStudentId, setSelectedStudentId] = useState(null);
+
     const [isRecording, setIsRecording] = useState(false);
     const [recordingTime, setRecordingTime] = useState(0);
-    const [volumeLevel, setVolumeLevel] = useState(0); // Optional: visual mic feedback
+    const [transcribing, setTranscribing] = useState(false);
+    const [transcript, setTranscript] = useState('');
+    const [saving, setSaving] = useState(false);
 
     const mediaRecorderRef = useRef(null);
     const audioChunksRef = useRef([]);
     const timerRef = useRef(null);
-    const audioContextRef = useRef(null);
-    const analyzerRef = useRef(null);
-    const animationFrameRef = useRef(null);
+    const streamRef = useRef(null);
 
-    // --- Timer logic ---
     useEffect(() => {
-        if (isRecording) {
-            timerRef.current = setInterval(() => {
-                setRecordingTime((prev) => prev + 1);
-            }, 1000);
-        } else {
-            clearInterval(timerRef.current);
-            setRecordingTime(0);
-            setVolumeLevel(0);
-            if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
-        }
+        getSessions()
+            .then((res) => {
+                const all = Array.isArray(res.data) ? res.data : [];
+                const active = all.filter((s) => s.status === 'active' || s.status === 'scheduled');
+                setSessions(active);
+                if (active.length > 0) {
+                    setSessionId(active[0].id);
+                    setStudents(active[0].students || []);
+                }
+            })
+            .catch(() => showToast('Sessiyalar yüklənmədi', 'error'));
         return () => {
-            clearInterval(timerRef.current);
-            if (animationFrameRef.current) cancelAnimationFrame(animationFrameRef.current);
+            if (timerRef.current) clearInterval(timerRef.current);
+            if (streamRef.current) streamRef.current.getTracks().forEach((t) => t.stop());
         };
-    }, [isRecording]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
 
-    const formatTime = (seconds) => {
-        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
-        const s = (seconds % 60).toString().padStart(2, '0');
-        return `${m}:${s}`;
+    const handleSessionChange = (e) => {
+        const sid = e.target.value;
+        setSessionId(sid);
+        const sess = sessions.find((s) => s.id === sid);
+        setStudents(sess ? sess.students || [] : []);
+        setSelectedStudentId(null);
+        setTranscript('');
     };
 
-    // --- Visual Mic Level ---
-    const trackMicrophoneVolume = (stream) => {
-        // Note: window.AudioContext may not be supported in all environments; ensure polyfills or checks
-        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-        if (!AudioContextClass) return;
-
-        audioContextRef.current = new AudioContextClass();
-        analyzerRef.current = audioContextRef.current.createAnalyser();
-        const source = audioContextRef.current.createMediaStreamSource(stream);
-        source.connect(analyzerRef.current);
-        analyzerRef.current.fftSize = 256;
-        const bufferLength = analyzerRef.current.frequencyBinCount;
-        const dataArray = new Uint8Array(bufferLength);
-
-        const updateVolume = () => {
-            analyzerRef.current.getByteFrequencyData(dataArray);
-            let sum = 0;
-            for (let i = 0; i < bufferLength; i++) {
-                sum += dataArray[i];
-            }
-            setVolumeLevel(sum / bufferLength);
-            animationFrameRef.current = requestAnimationFrame(updateVolume);
-        };
-        updateVolume();
-    };
-
-    // --- Audio Engine ---
     const handleStartRecording = async () => {
-        if (!selectedStudentId || isRecording) return;
-
+        if (!selectedStudentId) {
+            showToast('Əvvəl tələbə seç', 'error');
+            return;
+        }
         try {
-            // EXACT constraints requested to bypass OS filtering and get raw stereo
-            const constraints = {
-                audio: {
-                    channelCount: { exact: 2 },
-                    echoCancellation: false,
-                    noiseSuppression: false,
-                    autoGainControl: false,
-                },
-                video: false,
-            };
-
-            const stream = await navigator.mediaDevices.getUserMedia(constraints);
-            trackMicrophoneVolume(stream);
-
-            // Using MediaRecorder to handle chunking
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            streamRef.current = stream;
             const mediaRecorder = new MediaRecorder(stream);
             mediaRecorderRef.current = mediaRecorder;
             audioChunksRef.current = [];
 
             mediaRecorder.ondataavailable = (event) => {
-                if (event.data.size > 0) {
-                    audioChunksRef.current.push(event.data);
-                }
+                if (event.data.size > 0) audioChunksRef.current.push(event.data);
             };
 
             mediaRecorder.onstop = () => {
-                // Build the final audio blob when recording stops
-                const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-                sendToBackend(audioBlob, selectedStudentId);
-
-                // Turn off the microphone hardware indicator
+                const mimeType = mediaRecorder.mimeType || 'audio/webm';
+                const audioBlob = new Blob(audioChunksRef.current, { type: mimeType });
                 stream.getTracks().forEach((track) => track.stop());
-                if (audioContextRef.current) audioContextRef.current.close();
+                uploadForTranscription(audioBlob, mimeType);
             };
 
-            mediaRecorder.start(1000); // 1-second chunks
+            mediaRecorder.start(1000);
             setIsRecording(true);
-
-            // Haptic feedback if supported on mobile
+            setRecordingTime(0);
+            timerRef.current = setInterval(() => setRecordingTime((p) => p + 1), 1000);
             if (navigator.vibrate) navigator.vibrate(50);
-
         } catch (err) {
-            console.error("Error accessing microphone:", err);
-            // Fallback or error UI handling (Mobile browsers might reject strict stereo constraints)
-            alert("Microphone access failed. Ensure you are on HTTPS and your hardware supports stereo capture.");
+            console.error('Mic error:', err);
+            showToast('Mikrofon açılmadı — HTTPS və icazə lazımdır', 'error');
         }
     };
 
@@ -129,114 +92,177 @@ export default function SmartMicRemote() {
         if (mediaRecorderRef.current && isRecording) {
             mediaRecorderRef.current.stop();
             setIsRecording(false);
-
-            // Haptic feedback
-            if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+            if (timerRef.current) clearInterval(timerRef.current);
         }
     };
 
-    // --- Data Dispatch ---
-    const sendToBackend = (audioBlob, studentId) => {
-        const student = STUDENTS.find((s) => s.id === studentId);
-        console.log(`[WebSocket/POST Placeholder] Preparing to send recording for: ${student?.name}`);
-        console.log(`Audio Blob Details: ${audioBlob.size} bytes, type: ${audioBlob.type}`);
-
-        // Example POST request:
-        // const formData = new FormData();
-        // formData.append('audio', audioBlob, 'answer.webm');
-        // formData.append('studentId', studentId);
-        //
-        // fetch('https://your-api.com/process-audio', {
-        //   method: 'POST',
-        //   body: formData
-        // }).then(res => res.json()).then(console.log);
+    const uploadForTranscription = async (audioBlob, mimeType) => {
+        setTranscribing(true);
+        setTranscript('');
+        try {
+            const ext = mimeType.includes('mp4') ? 'mp4' : mimeType.includes('ogg') ? 'ogg' : 'webm';
+            const formData = new FormData();
+            formData.append('audio', audioBlob, `answer.${ext}`);
+            const res = await api.post('/api/ai/transcribe', formData, {
+                headers: { 'Content-Type': 'multipart/form-data' },
+                timeout: 90000,
+            });
+            setTranscript(res.data.transcript || '');
+        } catch (err) {
+            console.error('Transcription error:', err);
+            showToast(err.response?.data?.error || 'Transcription alınmadı', 'error');
+        } finally {
+            setTranscribing(false);
+        }
     };
 
+    const handleSaveToNotes = async () => {
+        if (!transcript.trim() || !selectedStudentId || !sessionId) return;
+        setSaving(true);
+        try {
+            const student = students.find((s) => s.id === selectedStudentId);
+            const stamp = new Date().toLocaleTimeString('az-AZ', { hour: '2-digit', minute: '2-digit' });
+            const entry = `[SmartMic ${stamp}]\n${transcript.trim()}`;
+            const combined = student?.notes ? `${student.notes}\n\n${entry}` : entry;
+            await saveStudentNotes(sessionId, selectedStudentId, combined);
+            setStudents((prev) => prev.map((s) => (s.id === selectedStudentId ? { ...s, notes: combined } : s)));
+            showToast('Qeydlərə əlavə olundu', 'success');
+            setTranscript('');
+        } catch (err) {
+            console.error('Save notes error:', err);
+            showToast('Qeyd yadda saxlanmadı', 'error');
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const fmt = (sec) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+    const selected = students.find((s) => s.id === selectedStudentId);
+
     return (
-        <div className="flex flex-col h-full max-w-md mx-auto bg-gray-950 text-gray-100 font-sans shadow-2xl relative overflow-hidden rounded-lg">
+        <div className="dashboard-container" style={{ maxWidth: 900, margin: '0 auto', padding: '24px 16px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+                <button onClick={() => navigate(-1)} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <ArrowLeft size={16} /> Back
+                </button>
+                <h1 style={{ fontSize: 22, margin: 0 }}>SmartMic</h1>
+                <span style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: 13 }}>
+                    Tələbənin danışıq cavabını yaz — AI transcribe edir — qeydlərə əlavə et
+                </span>
+            </div>
 
-            {/* Visual background pulse when recording */}
-            {isRecording && (
-                <div
-                    className="absolute inset-0 bg-red-900/20 origin-center transition-transform duration-300 ease-out"
-                    style={{ transform: `scale(${1 + Math.min(volumeLevel / 100, 0.5)})` }}
-                />
-            )}
+            <div style={{ marginBottom: 16 }}>
+                <label style={{ fontSize: 13, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Session</label>
+                <select
+                    value={sessionId}
+                    onChange={handleSessionChange}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, background: '#1e293b', color: '#e2e8f0', border: '1px solid #334155' }}
+                >
+                    {sessions.length === 0 && <option value="">Aktiv sessiya yoxdur</option>}
+                    {sessions.map((s) => (
+                        <option key={s.id} value={s.id}>
+                            {s.groupName || s.name || 'Session'} — {s.status}
+                        </option>
+                    ))}
+                </select>
+            </div>
 
-            {/* Header */}
-            <header className="relative z-10 px-6 pt-12 pb-6 bg-gray-950/80 backdrop-blur-md border-b border-gray-800 flex justify-between items-center">
-                <div>
-                    <h1 className="text-xl font-semibold tracking-tight text-white">Active Room</h1>
-                    <p className="text-sm text-gray-400 mt-1">Select student to record</p>
-                </div>
-
-                {/* Status indicator */}
-                <div className="flex items-center space-x-2">
-                    {isRecording && (
-                        <span className="text-red-500 font-mono text-lg font-medium tabular-nums shadow-red-500/20 drop-shadow-lg">
-                            {formatTime(recordingTime)}
-                        </span>
-                    )}
-                    <div className={`h-3 w-3 rounded-full shadow-lg transition-colors duration-300 ${isRecording ? 'bg-red-500 shadow-red-500/50 animate-pulse' : 'bg-gray-700'}`} />
-                </div>
-            </header>
-
-            {/* Student Grid Container */}
-            <main className="relative z-10 flex-1 px-4 py-6 overflow-y-auto w-full">
-                <div className="grid grid-cols-2 gap-4">
-                    {STUDENTS.map((student) => {
-                        const isSelected = selectedStudentId === student.id;
-                        return (
-                            <button
-                                key={student.id}
-                                disabled={isRecording}
-                                onClick={() => setSelectedStudentId(student.id)}
-                                className={`
-                  relative flex flex-col items-center justify-center p-6 rounded-2xl transition-all duration-200 ease-in-out
-                  ${isRecording ? 'opacity-40 cursor-not-allowed' : 'active:scale-95'}
-                  ${isSelected
-                                        ? 'bg-blue-600 shadow-lg shadow-blue-500/30 ring-2 ring-blue-400 ring-offset-2 ring-offset-gray-950'
-                                        : 'bg-gray-800/60 hover:bg-gray-800 border border-gray-700/50'
-                                    }
-                  ${isSelected && isRecording ? '!opacity-100 ring-red-500 shadow-red-500/20' : ''}
-                `}
-                            >
-                                <span className="text-4xl mb-3 block">{student.avatar}</span>
-                                <span className={`text-sm font-medium w-full text-center ${isSelected ? 'text-white' : 'text-gray-300'}`}>
-                                    {student.name}
-                                </span>
-                            </button>
-                        );
-                    })}
-                </div>
-            </main>
-
-            {/* Footer / Controls */}
-            <footer className="relative z-10 p-6 bg-gray-950/90 backdrop-blur-lg border-t border-gray-800 pb-10 mt-auto">
-                {!isRecording ? (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(130px, 1fr))', gap: 10, marginBottom: 20 }}>
+                {students.map((st) => (
                     <button
-                        onClick={handleStartRecording}
-                        disabled={!selectedStudentId}
-                        className={`
-              w-full py-5 rounded-full text-lg font-semibold tracking-wide transition-all duration-300
-              ${selectedStudentId
-                                ? 'bg-white text-black hover:bg-gray-200 active:scale-95 shadow-[0_0_40px_rgba(255,255,255,0.1)]'
-                                : 'bg-gray-800 text-gray-500 cursor-not-allowed'
-                            }
-            `}
+                        key={st.id}
+                        onClick={() => !isRecording && setSelectedStudentId(st.id)}
+                        style={{
+                            padding: '12px 8px',
+                            borderRadius: 10,
+                            border: selectedStudentId === st.id ? '2px solid #dc2626' : '1px solid #334155',
+                            background: selectedStudentId === st.id ? 'rgba(220,38,38,0.12)' : '#1e293b',
+                            color: '#e2e8f0',
+                            cursor: isRecording ? 'not-allowed' : 'pointer',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: 6,
+                        }}
                     >
-                        {selectedStudentId ? 'Start Recording' : 'Select a student...'}
+                        <User size={20} />
+                        <span style={{ fontSize: 13 }}>{st.name || st.discord}</span>
                     </button>
-                ) : (
-                    <button
-                        onClick={handleStopRecording}
-                        className="w-full py-5 rounded-full text-lg font-semibold tracking-wide bg-red-600 text-white hover:bg-red-500 active:scale-95 transition-all duration-300 flex items-center justify-center space-x-3"
-                    >
-                        <div className="w-4 h-4 rounded-sm bg-white" />
-                        <span>Stop Recording</span>
-                    </button>
+                ))}
+                {students.length === 0 && (
+                    <p style={{ color: '#64748b', fontSize: 13, gridColumn: '1/-1' }}>Bu sessiyada tələbə yoxdur.</p>
                 )}
-            </footer>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
+                <button
+                    onClick={isRecording ? handleStopRecording : handleStartRecording}
+                    disabled={transcribing}
+                    style={{
+                        width: 64,
+                        height: 64,
+                        borderRadius: '50%',
+                        border: 'none',
+                        background: isRecording ? '#dc2626' : '#16a34a',
+                        color: 'white',
+                        cursor: transcribing ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        boxShadow: isRecording ? '0 0 0 6px rgba(220,38,38,0.25)' : '0 0 0 6px rgba(22,163,74,0.15)',
+                    }}
+                >
+                    {isRecording ? <Square size={24} /> : <Mic size={26} />}
+                </button>
+                <div>
+                    <div style={{ fontFamily: 'monospace', fontSize: 22, color: isRecording ? '#f87171' : '#94a3b8' }}>
+                        {fmt(recordingTime)}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>
+                        {isRecording
+                            ? `Yazılır: ${selected?.name || ''} — dayandırmaq üçün bas`
+                            : transcribing
+                              ? 'Transcribe olunur…'
+                              : selected
+                                ? `${selected.name} üçün yazmağa hazır`
+                                : 'Tələbə seç və yaz'}
+                    </div>
+                </div>
+                {transcribing && <Loader size={20} className="spin" style={{ marginLeft: 'auto' }} />}
+            </div>
+
+            {(transcript || transcribing) && (
+                <div style={{ marginBottom: 16 }}>
+                    <label style={{ fontSize: 13, color: '#94a3b8', display: 'block', marginBottom: 6 }}>
+                        Transcript {selected ? `— ${selected.name}` : ''} (redaktə edə bilərsən)
+                    </label>
+                    <textarea
+                        value={transcript}
+                        onChange={(e) => setTranscript(e.target.value)}
+                        rows={6}
+                        placeholder={transcribing ? 'Gözləyin…' : ''}
+                        style={{
+                            width: '100%',
+                            padding: 12,
+                            borderRadius: 8,
+                            background: '#0f172a',
+                            color: '#e2e8f0',
+                            border: '1px solid #334155',
+                            fontFamily: 'inherit',
+                            fontSize: 14,
+                            resize: 'vertical',
+                        }}
+                    />
+                    <button
+                        onClick={handleSaveToNotes}
+                        disabled={saving || !transcript.trim()}
+                        className="btn-primary"
+                        style={{ marginTop: 10, display: 'flex', alignItems: 'center', gap: 6 }}
+                    >
+                        <Save size={15} /> {saving ? 'Saxlanılır…' : 'Qeydlərə əlavə et'}
+                    </button>
+                </div>
+            )}
         </div>
     );
 }

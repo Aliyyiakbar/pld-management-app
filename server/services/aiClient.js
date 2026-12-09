@@ -192,7 +192,71 @@ async function askAI(prompt, systemPrompt = '', options = {}) {
     throw new Error(`AI request failed on all providers: ${errors.join(' | ')}`);
 }
 
+/**
+ * Transcribe audio with Gemini's multimodal input (inline base64 audio).
+ * Gemini-only feature: OpenRouter audio support is too spotty to rely on.
+ * In demo mode without keys, returns a clearly-marked canned transcript.
+ * Throws if transcription fails — never returns fake text silently.
+ */
+async function transcribeAudio(audioBuffer, mimeType, fetchImpl = fetch) {
+    if (demoModeActive()) {
+        return '[DEMO transcription — no GEMINI_API_KEY configured]\n\nBu yerdə tələbənin danışığı mətn olaraq görünəcək. Real açar qoşulduqda Gemini 2.0 Flash audio-nu transcribe edir.';
+    }
+
+    const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    if (!apiKey) throw new Error('GEMINI_API_KEY not configured — transcription requires Gemini');
+
+    const base64 = audioBuffer.toString('base64');
+    const models = geminiModels();
+    let lastError = null;
+
+    for (const model of models) {
+        try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const body = {
+                contents: [
+                    {
+                        role: 'user',
+                        parts: [
+                            {
+                                inlineData: {
+                                    mimeType: mimeType || 'audio/webm',
+                                    data: base64,
+                                },
+                            },
+                            {
+                                text: 'Transcribe this audio exactly as spoken. The speaker is a student answering a technical interview question, possibly in Azerbaijani, Turkish, English or Russian — use the language actually spoken. Output ONLY the transcription, no commentary, no speaker labels.',
+                            },
+                        ],
+                    },
+                ],
+            };
+
+            const response = await fetchImpl(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+
+            if (!response.ok) {
+                const text = await response.text().catch(() => '');
+                throw new Error(`Gemini ${model} transcription failed HTTP ${response.status}: ${text.slice(0, 200)}`);
+            }
+
+            const payload = await response.json();
+            const parts = payload?.candidates?.[0]?.content?.parts;
+            const text = Array.isArray(parts) ? parts.map((part) => part.text || '').join('') : '';
+            if (!text.trim()) throw new Error(`Gemini ${model} returned empty transcription`);
+            return text.trim();
+        } catch (err) {
+            lastError = err;
+        }
+    }
+    throw lastError || new Error('Transcription failed on all models');
+}
+
 module.exports = {
+    transcribeAudio,
     askAI,
     openRouterModels,
     geminiModels

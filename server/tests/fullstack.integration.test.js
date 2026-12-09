@@ -75,14 +75,16 @@ test.before(async () => {
 
 test.after(() => new Promise(resolve => server.close(resolve)));
 
-async function api(method, path, { body, token } = {}) {
+async function api(method, path, { body, token, headers: extraHeaders } = {}) {
+    const isBuffer = Buffer.isBuffer(body);
     const res = await fetch(baseUrl + path, {
         method,
         headers: {
-            'content-type': 'application/json',
+            ...(isBuffer ? {} : { 'content-type': 'application/json' }),
             ...(token ? { authorization: `Bearer ${token}` } : {}),
+            ...(extraHeaders || {}),
         },
-        body: body ? JSON.stringify(body) : undefined,
+        body: body === undefined ? undefined : (isBuffer ? body : JSON.stringify(body)),
     });
     let data = null;
     const text = await res.text();
@@ -495,5 +497,41 @@ test('fullstack: workshop flow — create workshop, student submits code, mentor
     const other = (ownAgain.data.students || []).find(s => s.id === 'st-2');
     if (other) {
         assert.ok(other.grade === undefined || other.grade === null, 'student must not see other grades');
+    }
+});
+
+test('fullstack: transcribe endpoint — auth required, rejects non-audio, demo mode returns canned transcript', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    // no auth -> 401
+    const anon = await api('POST', '/api/ai/transcribe', { body: {} });
+    assert.strictEqual(anon.status, 401);
+
+    // no file -> 400
+    const noFile = await api('POST', '/api/ai/transcribe', { token: mentorToken, body: {} });
+    assert.strictEqual(noFile.status, 400);
+
+    // with audio file (multipart) — demo mode (no keys in test env) returns canned transcript
+    const boundary = 'testboundary123';
+    const audioBytes = Buffer.from('RIFF-fake-webm-audio-bytes');
+    const multipart = Buffer.concat([
+        Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="audio"; filename="a.webm"\r\nContent-Type: audio/webm\r\n\r\n`),
+        audioBytes,
+        Buffer.from(`\r\n--${boundary}--\r\n`),
+    ]);
+    const res = await api('POST', '/api/ai/transcribe', {
+        token: mentorToken,
+        body: multipart,
+        headers: { 'Content-Type': `multipart/form-data; boundary=${boundary}` },
+    });
+    // In demo mode (no AI keys): 200 with demo transcript. With keys present but fake audio: 502.
+    // Either way it must not 500 with an unhandled error or hang.
+    assert.ok([200, 502].includes(res.status), `transcribe: ${res.status} ${JSON.stringify(res.data).slice(0, 200)}`);
+    if (res.status === 200) {
+        assert.ok(res.data.transcript, 'transcript present');
     }
 });
