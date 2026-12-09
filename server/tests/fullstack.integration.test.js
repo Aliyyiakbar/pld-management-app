@@ -297,3 +297,53 @@ test('fullstack: student can join an active session and appears in students list
     const students = detail.data.students || [];
     assert.ok(students.some(s => (s.discord || '').toLowerCase() === 'aysel#1111'), 'student in session');
 });
+
+test('fullstack: non-owner mentor sees session but student grades/notes stripped', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const otherToken = jwt.sign(
+        { id: 'u-mentor-2', discordId: 'other#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const adminToken = jwt.sign(
+        { id: 'admin-user', discordId: 'admin', role: 'admin' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    // seed a session owned by mentor-1 with graded students
+    const sid = 'sess-privacy-mentors';
+    inmem.store.sessions.push({
+        id: sid,
+        mentorId: 'u-mentor-1',
+        groupName: 'Privacy Check',
+        major: 'CS',
+        status: 'active',
+        students: [
+            { id: 'st-a', discord: 'aaa#1111', name: 'Aaa', grade: 5, notes: 'mentor eyes only', feedback: 'fb' },
+        ],
+    });
+
+    // owner sees everything
+    const owner = await api('GET', `/api/sessions/${sid}`, { token: mentorToken });
+    assert.strictEqual(owner.status, 200);
+    const ownerStudent = (owner.data.students || [])[0];
+    assert.strictEqual(ownerStudent.grade, 5, 'owner sees grade');
+
+    // other mentor: session visible but private fields stripped
+    const other = await api('GET', `/api/sessions/${sid}`, { token: otherToken });
+    assert.strictEqual(other.status, 200);
+    const otherStudent = (other.data.students || [])[0];
+    assert.ok(otherStudent, 'students array present');
+    assert.strictEqual(otherStudent.grade, undefined, 'non-owner mentor must not see grades');
+    assert.strictEqual(otherStudent.notes, undefined, 'non-owner mentor must not see notes');
+    assert.strictEqual(otherStudent.feedback, undefined, 'non-owner mentor must not see feedback');
+    assert.ok(otherStudent.name, 'names still visible for coverage coordination');
+
+    // admin sees everything
+    const admin = await api('GET', `/api/sessions/${sid}`, { token: adminToken });
+    assert.strictEqual(admin.status, 200);
+    assert.strictEqual((admin.data.students || [])[0].grade, 5, 'admin sees grade');
+});

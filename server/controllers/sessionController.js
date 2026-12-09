@@ -139,6 +139,15 @@ exports.getSession = async (req, res) => {
             return res.json(stripOtherStudentsData(session, ownDiscordLower));
         }
 
+        // Non-owner mentors may read the session (covering for a colleague)
+        // but student grades/notes/feedback belong to the owning mentor and
+        // admins only — strip them for everyone else.
+        const isOwner = session.mentorId === req.user.id;
+        const isAdmin = req.user.role === 'admin' || req.user.id === 'admin-user';
+        if (!isOwner && !isAdmin) {
+            return res.json(stripOtherStudentsData(session, ''));
+        }
+
         res.json(session);
     } catch (err) {
         console.error('[ERROR]', err);
