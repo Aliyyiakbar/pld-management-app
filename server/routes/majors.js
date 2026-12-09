@@ -57,8 +57,15 @@ router.post('/', authMiddleware, requireAnyRole('mentor', 'admin'), async (req, 
     try {
         const { name } = req.body;
         if (!name) return res.status(400).json({ error: 'Major name is required' });
+        if (typeof name !== 'string' || !name.trim() || name.length > 100) {
+            return res.status(400).json({ error: 'Major name must be a non-empty string of at most 100 characters' });
+        }
 
-        // Admin check could go here if we had robust roles, but we'll accept it for now
+        const existing = await majorModel.getMajors();
+        if (existing.some(m => (m.name || '').trim().toLowerCase() === name.trim().toLowerCase())) {
+            return res.status(409).json({ error: 'A major with this name already exists' });
+        }
+
         const major = await majorModel.addMajor(name);
         res.json(major);
     } catch (err) {
