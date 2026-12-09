@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const { createUser, findUserByUsername, findUserByDiscordId, updateUserPassword } = require('../models/userModel');
 const { createRefreshToken, findRefreshToken, revokeRefreshToken, revokeFamily } = require('../models/refreshTokenModel');
 const { randomUUID: uuidv4 } = require('crypto');
-const { verifications } = require('../index'); 
+const verifications = require('../utils/verificationStore');
 const { getJwtSecret } = require('../utils/jwtSecret');
 const crypto = require('crypto');
 

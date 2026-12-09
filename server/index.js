@@ -86,7 +86,8 @@ app.use((req, res, next) => {
     next();
 });
 
-const verifications = {};
+// Re-export the shared store so nothing depends on load order here.
+const verifications = require('./utils/verificationStore');
 module.exports.verifications = verifications;
 
 // Health Check
