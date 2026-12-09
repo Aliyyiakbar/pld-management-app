@@ -128,3 +128,26 @@ cd client && npm run build                 → built with 0 errors
   timeout, temp files cleaned up, errors captured.
 
 Full suite: **13 test files, 0 failures** · client build green.
+
+## Hardening rounds 3-5 (continued autonomous sprint)
+
+### Round 3 — AI abuse controls & validation
+- Per-user rate limiting on all 6 AI endpoints (120 req/15min, keyed by user id)
+- Grade validation (integer 1-5), question counts non-negative, groupName bounded, students array type-checked
+- Password change/reset now revoke ALL refresh tokens for the user (previously sessions survived password rotation)
+- Avatar upload validated: data:image or http(s) only, ~2MB cap (was arbitrary 50MB base64 into the DB)
+
+### Round 4 — Sandbox & container hardening
+- Scanner now blocks dunder escape hatches (`__builtins__`, `__class__`, `__subclasses__`, `__globals__`, etc.) —
+  `__builtins__["open"]("/etc/passwd")` previously bypassed every import rule
+- Dockerfile runs the app as an unprivileged user (was root) — contains scanner-bypass blast radius
+- Startup sweep of stale sandbox execution dirs (age-based, parallel-test safe)
+- Known residual risk: regex-based scanning cannot be perfect sandboxing; the non-root container
+  user + minimal process env + 5s timeout are the real containment layers. Documented, accepted.
+
+### Round 5 — Cross-tenant ownership holes
+- Question sets: update/delete filtered by mentorId (any mentor could edit/delete others' sets)
+- Students roster: ownership-enforcing update/delete variants, bulk delete scoped, mass-assignment whitelist
+- Self-only code submission: students can't write into another student's submission record
+- Public DM-triggering endpoints (/register, /verify) rate-limited — they were a free Discord spam relay
+- Verification codes: 5-attempt cap per code
