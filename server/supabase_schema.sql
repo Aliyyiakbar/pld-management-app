@@ -85,11 +85,7 @@ alter table questions add column if not exists major text default 'General';
 alter table questions add column if not exists "sharedWith" jsonb default '[]';
 
 alter table sessions add column if not exists major text;
-alter table sessions add column if not exists type text default 'pld';
-alter table sessions add column if not exists description text;
-alter table sessions add column if not exists instructions text;
-alter table sessions add column if not exists "expectedOutput" text;
-alter table sessions add column if not exists difficulty text;
+alter table sessions add column if not exists scheduled_date timestamptz;
 alter table sessions add column if not exists workshop_data jsonb default '{}';
 alter table sessions add column if not exists notified boolean default false;
 
