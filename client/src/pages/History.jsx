@@ -1,8 +1,8 @@
 // client/src/pages/History.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Users, Calendar, ArrowRight, Trash2, ArrowLeft, Edit, X } from 'lucide-react';
-import { getSessions, deleteSession, updateSession, getMajors } from '../api';
+import { FileText, Users, Calendar, ArrowRight, Trash2, ArrowLeft, Edit, X, Download } from 'lucide-react';
+import { getSessions, deleteSession, updateSession, getMajors, exportGradesCsv } from '../api';
 import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../hooks/useAuth';
@@ -103,9 +103,26 @@ export default function History() {
                 <ArrowLeft size={18} />
                 Back to Dashboard
             </button>
-            <div className="history-header">
-                <h1>PLD History</h1>
-                <p>View all your past and ongoing PLD sessions</p>
+            <div className="history-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
+                <div>
+                    <h1>PLD History</h1>
+                    <p>View all your past and ongoing PLD sessions</p>
+                </div>
+                <button
+                    className="btn-back-premium"
+                    style={{ marginTop: 4 }}
+                    onClick={async () => {
+                        try {
+                            await exportGradesCsv();
+                            toast.success('Grades CSV downloaded');
+                        } catch (err) {
+                            console.error('Export CSV:', err);
+                            toast.error('Export failed');
+                        }
+                    }}
+                >
+                    <Download size={16} /> Export grades (CSV)
+                </button>
             </div>
 
             <div className="history-filters">

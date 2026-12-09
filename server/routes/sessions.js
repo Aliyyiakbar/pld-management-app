@@ -707,4 +707,42 @@ router.get('/stats/leaderboard', sessionController.getLeaderboard);
  */
 router.put('/:id/workshop-code', requireSessionMemberOrMentor, sessionController.updateWorkshopCode);
 
+
+/**
+ * /api/sessions/export/csv:
+ *   get:
+ *     summary: Export grades of the mentor's completed sessions as CSV
+ *     description: One row per student per session — program record-keeping.
+ */
+router.get('/export/csv', requireRole('mentor'), async (req, res) => {
+    try {
+        const sessionModel = require('../models/sessionModel');
+        const all = await sessionModel.getSessionsByMentor(req.user.id);
+        const completed = (all || []).filter((s) => s.status === 'completed');
+
+        const esc = (v) => {
+            const s = String(v === null || v === undefined ? '' : v);
+            return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+        };
+        const rows = [['session_id', 'date', 'group', 'major', 'student_name', 'discord', 'grade', 'status', 'notes'].join(',')];
+        for (const sess of completed) {
+            const date = (sess.scheduled_date || sess.createdAt || '').slice(0, 10);
+            for (const st of sess.students || []) {
+                rows.push([
+                    sess.id, date, esc(sess.groupName), esc(sess.major || ''),
+                    esc(st.name), esc(st.discord), st.grade === null || st.grade === undefined ? '' : st.grade,
+                    st.status || 'present', esc((st.notes || '').slice(0, 200)),
+                ].join(','));
+            }
+        }
+        const csv = rows.join('\n');
+        res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+        res.setHeader('Content-Disposition', 'attachment; filename="pld-grades.csv"');
+        res.send('\ufeff' + csv); // BOM so Excel reads UTF-8 names correctly
+    } catch (err) {
+        console.error('[export/csv]', err);
+        res.status(500).json({ error: 'Export failed' });
+    }
+});
+
 module.exports = router;

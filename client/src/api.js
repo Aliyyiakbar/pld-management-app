@@ -184,6 +184,15 @@ export const updateSession = (id, sessionData) => api.put(`/api/sessions/${id}`,
 export const deleteSession = (id) => api.delete(`/api/sessions/${id}`);
 export const removeSessionStudent = (sessionId, studentId) => api.delete(`/api/sessions/${sessionId}/students/${studentId}`);
 export const deleteAllSessions = () => api.delete('/api/sessions/all');
+export const exportGradesCsv = async () => {
+    const data = await api.get('/api/sessions/export/csv', { responseType: 'blob' });
+    const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'text/csv' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `pld-grades-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+};
 export const endSession = (sessionId) => api.post(`/api/sessions/${sessionId}/end`);
 export const saveStudentNotes = (sessionId, studentId, notes) => api.put(`/api/sessions/${sessionId}/students/${studentId}/notes`, { notes });
 export const saveStudentGrade = (sessionId, studentId, grade) => api.put(`/api/sessions/${sessionId}/students/${studentId}/grade`, { grade });
