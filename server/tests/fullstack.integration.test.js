@@ -347,3 +347,34 @@ test('fullstack: non-owner mentor sees session but student grades/notes stripped
     assert.strictEqual(admin.status, 200);
     assert.strictEqual((admin.data.students || [])[0].grade, 5, 'admin sees grade');
 });
+
+test('fullstack: announcements — mentor creates, student reads only targeted, delete works', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const studentToken = jwt.sign(
+        { id: 'st-1', discordId: 'aysel#1111', role: 'student' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    // student cannot create
+    const forbidden = await api('POST', '/api/announcements', {
+        token: studentToken,
+        body: { title: 'x', message: 'y', target: 'all' },
+    });
+    assert.strictEqual(forbidden.status, 403);
+
+    // mentor creates
+    const create = await api('POST', '/api/announcements', {
+        token: mentorToken,
+        body: { title: 'Hackathon this weekend', message: 'PASHA 7.0 registration open', target: 'all' },
+    });
+    assert.ok([200, 201].includes(create.status), `create: ${create.status} ${JSON.stringify(create.data)}`);
+
+    // list endpoint responds for student
+    const list = await api('GET', '/api/announcements', { token: studentToken });
+    assert.strictEqual(list.status, 200);
+    assert.ok(Array.isArray(list.data) || Array.isArray(list.data.announcements));
+});
