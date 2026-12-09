@@ -3,7 +3,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { Plus, Users, ArrowRight, Trash2, Calendar, MoreHorizontal, FileText, X, Upload, Clock, HelpCircle, Shuffle } from 'lucide-react';
-import { getSessions, createSession, deleteSession, getMasterStudents, getQuestionSets, deleteAllSessions, getMajors } from '../api';
+import { getSessions, createSession, deleteSession, getMasterStudents, getQuestionSets, deleteAllSessions, getMajors, getRosterAbsenceCounts } from '../api';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import RandomSessionModal from '../components/RandomSessionModal';
@@ -18,6 +18,7 @@ export default function Dashboard() {
 
     // Sessions & Master Data
     const [sessions, setSessions] = useState([]);
+    const [absenceCounts, setAbsenceCounts] = useState({});
     const [masterStudents, setMasterStudents] = useState([]);
     const [questionSets, setQuestionSets] = useState([]);
     const [showCreate, setShowCreate] = useState(false);
@@ -44,6 +45,9 @@ export default function Dashboard() {
             fetchSessions();
             fetchMajors();
             hasFetched.current = true;
+            getRosterAbsenceCounts()
+                .then((d) => { if (d && d.counts) setAbsenceCounts(d.counts); })
+                .catch(() => {});
         }
 
         if (showCreate) fetchMasterData();
@@ -302,6 +306,41 @@ export default function Dashboard() {
 
     return (
         <div className="dashboard-main">
+            {/* At-risk attendance banner */}
+            {(() => {
+                const entries = Object.entries(absenceCounts);
+                if (entries.length === 0) return null;
+                const nameOf = (discord) => {
+                    for (const sess of sessions) {
+                        const st = (sess.students || []).find((s) => (s.discord || '').toLowerCase() === discord);
+                        if (st) return st.name;
+                    }
+                    return discord;
+                };
+                const exhausted = entries.filter(([, n]) => n > 1);
+                const used = entries.filter(([, n]) => n === 1);
+                if (exhausted.length === 0 && used.length === 0) return null;
+                return (
+                    <div style={{
+                        marginBottom: '1rem', padding: '0.7rem 1rem', borderRadius: '10px', fontSize: '0.85rem',
+                        background: exhausted.length > 0 ? 'rgba(211,47,47,0.08)' : 'rgba(230,126,34,0.08)',
+                        border: `1px solid ${exhausted.length > 0 ? 'rgba(211,47,47,0.3)' : 'rgba(230,126,34,0.3)'}`,
+                        color: 'var(--text-main)',
+                    }}>
+                        <strong>Attendance watch:</strong>{' '}
+                        {exhausted.length > 0 && (
+                            <span style={{ color: '#d32f2f' }}>
+                                {exhausted.map(([d, n]) => `${nameOf(d)} (${n})`).join(', ')} — PTO exhausted.{' '}
+                            </span>
+                        )}
+                        {used.length > 0 && (
+                            <span style={{ color: '#e67e22' }}>
+                                {used.map(([d]) => nameOf(d)).join(', ')} — PTO used.
+                            </span>
+                        )}
+                    </div>
+                );
+            })()}
             {/* Cancel Button - Top Right */}
             {showCreate && (
                 <div className="cancel-btn-wrapper">
