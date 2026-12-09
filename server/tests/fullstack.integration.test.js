@@ -691,3 +691,68 @@ test('fullstack: absence counts — mentor-only, counts absent statuses across s
     assert.strictEqual(roster.status, 200);
     assert.strictEqual(roster.data.counts['repeat#0001'], 2);
 });
+
+test('fullstack: workshop flow — create with custom questions, student joins, submits code as self only', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const studentToken = jwt.sign(
+        { id: 'st-1', discordId: 'aysel#1111', role: 'student' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    // create workshop
+    const create = await api('POST', '/api/sessions', {
+        token: mentorToken,
+        body: {
+            groupName: '[WORKSHOP] Integration Test Dive',
+            major: 'CS',
+            students: [],
+            customQuestions: [
+                { title: 'Task 1', body: 'Reverse a linked list' },
+                { title: 'Task 2', body: 'Detect a cycle' },
+            ],
+        },
+    });
+    assert.strictEqual(create.status, 200, `create: ${JSON.stringify(create.data)}`);
+    const wsid = create.data.id;
+    assert.ok(create.data.questions.length >= 2, 'workshop questions snapshotted');
+
+    // student joins
+    const join = await api('POST', `/api/sessions/${wsid}/join`, { token: studentToken });
+    assert.ok([200, 201].includes(join.status), `join: ${JSON.stringify(join.data)}`);
+
+    // find the student's entry id inside the session
+    const detail = await api('GET', `/api/sessions/${wsid}`, { token: mentorToken });
+    const entry = (detail.data.students || []).find(s => (s.discord || '').toLowerCase() === 'aysel#1111');
+    assert.ok(entry, 'student entry present after join');
+
+    // student submits code as themselves
+    const submit = await api('POST', `/api/sessions/${wsid}/students/${entry.id}/submit-code`, {
+        token: studentToken,
+        body: { code: 'print(1)', language: 'python', questionIndex: 0, output: '1\n' },
+    });
+    assert.strictEqual(submit.status, 200, `submit: ${JSON.stringify(submit.data)}`);
+
+    // student cannot submit as a different student entry
+    const other = await api('POST', `/api/sessions/${wsid}/students/nonexistent-student/submit-code`, {
+        token: studentToken,
+        body: { code: 'print(2)', language: 'python', questionIndex: 0 },
+    });
+    assert.ok([403, 404].includes(other.status), `other submit blocked, got ${other.status}`);
+
+    // mentor can submit on behalf (mentor exempt)
+    const mentorSubmit = await api('POST', `/api/sessions/${wsid}/students/${entry.id}/submit-code`, {
+        token: mentorToken,
+        body: { code: 'print(3)', language: 'python', questionIndex: 1, output: '3\n' },
+    });
+    assert.strictEqual(mentorSubmit.status, 200);
+
+    // submission persisted
+    const after = await api('GET', `/api/sessions/${wsid}`, { token: mentorToken });
+    const entryAfter = (after.data.students || []).find(s => s.id === entry.id);
+    const subs = entryAfter.submissions || {};
+    assert.ok(Object.keys(subs).length >= 1, 'submission stored on student record');
+});
