@@ -132,7 +132,13 @@ function demoSeed() {
                     { id: 'demo-st-2', discord: 'aysel.demo', name: 'Aysel Karimova', grade: 5, notes: '', feedback: 'Excellent problem decomposition.', result: 'Excellent problem decomposition — clear brute-force-to-optimal progression.', answeredQuestions: 3, incorrectQuestions: 0 },
                     { id: 'demo-st-3', discord: 'tural.demo', name: 'Tural Mammadov', grade: 3, notes: '', feedback: 'Review two-pointer technique.', result: 'Review the two-pointer technique — the sorted-pair problem took too long for the difficulty.', answeredQuestions: 2, incorrectQuestions: 1 },
                 ],
-                questions: { easy: [], medium: [], hard: [] },
+                topicName: 'Arrays & Strings',
+                topicNames: ['Arrays & Strings'],
+                questions: [
+                    { id: 'demo-q-1', text: 'Reverse a string in place' },
+                    { id: 'demo-q-2', text: 'Find the first non-repeating character' },
+                    { id: 'demo-q-3', text: 'Rotate an array by k positions' },
+                ],
             },
             {
                 id: 'demo-workshop-1',
