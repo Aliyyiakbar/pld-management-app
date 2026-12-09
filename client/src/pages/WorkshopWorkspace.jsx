@@ -121,8 +121,18 @@ export default function WorkshopWorkspace() {
         fetchSession();
         fetchMasterStudentsList();
 
-        const interval = setInterval(fetchSession, 1000);
-        return () => clearInterval(interval);
+        // Poll for collaborative updates, but pause while the tab is hidden
+        // so background tabs don't hammer the API.
+        const tick = () => {
+            if (!document.hidden) fetchSession();
+        };
+        const interval = setInterval(tick, 1000);
+        const onVisible = () => { if (!document.hidden) fetchSession(); };
+        document.addEventListener('visibilitychange', onVisible);
+        return () => {
+            clearInterval(interval);
+            document.removeEventListener('visibilitychange', onVisible);
+        };
     }, [id]);
 
     const fetchMasterStudentsList = async () => {
