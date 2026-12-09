@@ -112,9 +112,9 @@ function demoSeed() {
                 status: 'completed',
                 createdAt: new Date(Date.now() - 7 * 86400000).toISOString(),
                 students: [
-                    { id: 'demo-student-1', discord: 'demo.student', name: 'Demo Student', grade: 4, result: 'pass' },
-                    { id: 'ds3-b', discord: 'tural.demo', name: 'Tural Mammadov', grade: 4, result: 'pass' },
-                    { id: 'ds3-c', discord: 'leyla.demo', name: 'Leyla Huseynova', grade: 5, result: 'pass' },
+                    { id: 'demo-student-1', discord: 'demo.student', name: 'Demo Student', grade: 4, result: 'Consistent improvement — graph modeling clicked today. Next step: practice articulating the BFS proof of correctness under time pressure.' },
+                    { id: 'ds3-b', discord: 'tural.demo', name: 'Tural Mammadov', grade: 4, result: 'Much better structure this week — planning before coding paid off. One wrong answer on the hard problem; review Dijkstra edge relaxation.' },
+                    { id: 'ds3-c', discord: 'leyla.demo', name: 'Leyla Huseynova', grade: 5, result: 'Flawless session — optimal solutions throughout with clean complexity analysis. Consider mentoring weaker students to deepen your own understanding.' },
                     { id: 'ds3-d', discord: 'rauf.demo', name: 'Rauf Aliyev', grade: 2, result: 'Struggled with the medium problem — the approach was brute-force and the edge cases were missed. Revisit sliding-window fundamentals before the next session.' },
                 ],
                 questions: { easy: [], medium: [], hard: [] },
