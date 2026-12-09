@@ -30,7 +30,12 @@ export default function Register() {
         try {
             const message = await sendVerificationCode(formData.discordId);
             setCodeSent(true);
-            setVerificationStatus(message);
+            if (message && typeof message === 'object' && message.demoCode) {
+                setVerificationCode(message.demoCode);
+                setVerificationStatus(`[Demo mode] Your code is: ${message.demoCode} — in production this arrives via Discord DM`);
+            } else {
+                setVerificationStatus(typeof message === 'string' ? message : (message && message.message) || 'Code sent');
+            }
         } catch (err) {
             setError(err.response?.data?.error || (typeof err.response?.data === 'string' ? err.response.data : null) || err.message);
         } finally {

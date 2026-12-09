@@ -53,6 +53,12 @@ router.post("/", dmLimiter, async (req, res) => {
 
     verifications[discordUsername] = { code, expiresAt };
 
+    // Demo mode: no Discord bot exists — hand the code back in the response
+    // so demo visitors can experience the full registration flow.
+    if (process.env.PLD_DEMO_MODE === '1') {
+        return res.json({ message: `[DEMO] Verification "sent" — use the code shown`, demoCode: code });
+    }
+
     // Send DM using the Discord bot
     try {
         // Fetch all users from the guild and find by username
