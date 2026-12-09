@@ -551,6 +551,19 @@ exports.submitCode = async (req, res) => {
         const student = session.students.find(s => s.id === studentId);
         if (!student) return res.status(404).json({ error: 'Student not found' });
 
+        // Students may only submit as themselves — a session member must not
+        // write into another student's submission record. Mentors are exempt.
+        if (req.user?.role === 'student' && req.authz && !req.authz.isMentorOwner) {
+            const normalize = (v) => (typeof v === 'string' ? v.trim().toLowerCase() : '');
+            if (!req.authz.canonicalDiscordId || normalize(student.discord) !== req.authz.canonicalDiscordId) {
+                return res.status(403).json({ error: 'You can only submit code as yourself' });
+            }
+        }
+
+        if (code !== undefined && typeof code === 'string' && code.length > 100000) {
+            return res.status(400).json({ error: 'Code submission too large' });
+        }
+
         // Store the submission for this specific question
         const updatedStudent = await sessionModel.updateStudentSubmission(sessionId, studentId, questionIndex ?? 0, {
             code,

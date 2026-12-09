@@ -17,6 +17,17 @@ const MAX_OUTPUT = 1024 * 10; // 10KB max output
 
 if (!fs.existsSync(TEMP_DIR)) {
   fs.mkdirSync(TEMP_DIR, { recursive: true });
+} else {
+  // Sweep stale execution directories on startup — if the process ever
+  // dies mid-execution, the per-run subdirectory would otherwise persist
+  // forever. Nothing is in-flight at module load time by definition.
+  try {
+    for (const entry of fs.readdirSync(TEMP_DIR)) {
+      fs.rmSync(path.join(TEMP_DIR, entry), { recursive: true, force: true });
+    }
+  } catch (e) {
+    // best-effort sweep
+  }
 }
 
 function execFileAsync(command, args, options) {

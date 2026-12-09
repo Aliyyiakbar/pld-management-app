@@ -65,6 +65,9 @@ async function testTempCleanup() {
     const path = require('path');
     const tempDir = path.join(__dirname, '..', 'temp');
     await runCode('python', 'print("cleanup check")');
+    // Other test files execute code in parallel — give their in-flight
+    // executions a moment to finish and clean up before asserting.
+    await new Promise((resolve) => setTimeout(resolve, 750));
     const leftovers = fs.existsSync(tempDir) ? fs.readdirSync(tempDir).length : 0;
     assert.equal(leftovers, 0, 'temp files must be cleaned up after execution');
     console.log('ok - temp files cleaned up');
