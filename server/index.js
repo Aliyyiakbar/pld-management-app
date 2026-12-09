@@ -217,6 +217,20 @@ app.get('/', (req, res, next) => {
     }
 }
 
+// JSON error responses for malformed request bodies and unhandled errors —
+// without this express falls back to HTML error pages, inconsistent for an API.
+app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
+    if (err.type === 'entity.parse.failed' || (err instanceof SyntaxError && err.status === 400)) {
+        return res.status(400).json({ error: 'Malformed JSON in request body' });
+    }
+    if (err.type === 'entity.too.large') {
+        return res.status(413).json({ error: 'Request body too large' });
+    }
+    console.error('[ERROR] Unhandled:', err);
+    res.status(err.status || 500).json({ error: 'Internal server error' });
+});
+
 // Catch-all 404 for debugging
 app.use((req, res) => {
     console.warn(`[404] No route found for: ${req.method} ${req.originalUrl}`);
