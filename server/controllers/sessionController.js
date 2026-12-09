@@ -84,7 +84,8 @@ exports.getJoinableSessions = async (req, res) => {
             return res.json([]);
         }
         const sessions = await sessionModel.getJoinableSessions(fullUser.discordId);
-        res.json(sessions);
+        // Joinable listings only need session metadata — never expose rosters.
+        res.json(sessions.map(({ students, questions, ...meta }) => meta));
     } catch (err) {
         console.error('[ERROR]', err);
         res.status(500).json({ error: 'Internal server error' });
