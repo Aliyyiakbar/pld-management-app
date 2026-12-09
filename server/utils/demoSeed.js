@@ -84,6 +84,7 @@ function demoSeed() {
                     { id: 'demo-student-1', discord: 'demo.student', name: 'Demo Student', grade: 4, result: 'Good problem-solving approach today — you decomposed the array problems well. Work on explaining your complexity analysis out loud as you code.' },
                     { id: 'ds1-b', discord: 'tural.demo', name: 'Tural Mammadov', grade: 3, result: 'You reached correct solutions but needed hints on edge cases. Practice writing test cases before coding. Review in-place array techniques.' },
                     { id: 'ds1-c', discord: 'leyla.demo', name: 'Leyla Huseynova', grade: 4, result: 'Strong communication while reasoning. Your hash-map solution was optimal — next time try to state the time/space tradeoff before choosing the approach.' },
+                    { id: 'ds1-d', discord: 'rauf.demo', name: 'Rauf Aliyev', status: 'absent' },
                 ],
                 questions: { easy: [], medium: [], hard: [] },
             },
@@ -114,7 +115,7 @@ function demoSeed() {
                     { id: 'demo-student-1', discord: 'demo.student', name: 'Demo Student', grade: 4, result: 'pass' },
                     { id: 'ds3-b', discord: 'tural.demo', name: 'Tural Mammadov', grade: 4, result: 'pass' },
                     { id: 'ds3-c', discord: 'leyla.demo', name: 'Leyla Huseynova', grade: 5, result: 'pass' },
-                    { id: 'ds3-d', discord: 'rauf.demo', name: 'Rauf Aliyev', grade: 2, result: 'fail' },
+                    { id: 'ds3-d', discord: 'rauf.demo', name: 'Rauf Aliyev', grade: 2, result: 'Struggled with the medium problem — the approach was brute-force and the edge cases were missed. Revisit sliding-window fundamentals before the next session.' },
                 ],
                 questions: { easy: [], medium: [], hard: [] },
             },
@@ -165,7 +166,7 @@ function demoSeed() {
             { id: 'roster-1', mentorId: 'demo-mentor-1', name: 'Aysel Karimova', discord: 'aysel.demo', major: 'CS', grade: 4, notes: 'Strong in graphs', createdAt: now },
             { id: 'roster-2', mentorId: 'demo-mentor-1', name: 'Tural Mammadov', discord: 'tural.demo', major: 'CS', grade: 3, notes: 'Needs practice with DP', createdAt: now },
             { id: 'roster-3', mentorId: 'demo-mentor-1', name: 'Leyla Huseynova', discord: 'leyla.demo', major: 'CS', grade: 5, notes: 'Consistent top performer', createdAt: now },
-            { id: 'roster-4', mentorId: 'demo-mentor-1', name: 'Rauf Aliyev', discord: 'rauf.demo', major: 'CS', grade: 2, notes: 'Missed last two sessions', createdAt: now },
+            { id: 'roster-4', mentorId: 'demo-mentor-1', name: 'Rauf Aliyev', discord: 'rauf.demo', major: 'CS', grade: 2, notes: 'Missed a recent session — watch attendance', createdAt: now },
         ],
         announcements: [
             {
