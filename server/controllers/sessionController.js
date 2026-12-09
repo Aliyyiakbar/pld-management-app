@@ -87,6 +87,18 @@ exports.joinSession = async (req, res) => {
             major: fullUser.major || ''
         };
 
+        // Enforce the same rules the joinable-listing advertises: students must
+        // not join completed sessions or sessions of a different major.
+        const session = await sessionModel.getSessionById(id);
+        if (!session) return res.status(404).json({ error: 'Session not found' });
+        if (session.status === 'completed') {
+            return res.status(400).json({ error: 'This session has already ended' });
+        }
+        const studentMajor = fullUser.major;
+        if (studentMajor && studentMajor !== 'Undeclared' && session.major && session.major !== 'General' && session.major !== studentMajor) {
+            return res.status(403).json({ error: 'This session is for a different major' });
+        }
+
         const updatedSession = await sessionModel.joinSession(id, studentData);
         res.json(updatedSession);
     } catch (err) {
