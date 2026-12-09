@@ -420,6 +420,7 @@ async function getLeaderboard(major = null) {
     }
 
     const studentStats = {};
+    const absenceMap = {};
 
     sessions.forEach(session => {
         if (!session.students) return;
@@ -428,7 +429,13 @@ async function getLeaderboard(major = null) {
         if (major && session.major && session.major.toLowerCase() !== major.toLowerCase()) return;
 
         session.students.forEach(student => {
-            if (!student.discord || student.status === 'absent') return;
+            if (!student.discord) return;
+            const key0 = student.discord.toLowerCase();
+            if (student.status === 'absent') {
+                if (!absenceMap[key0]) absenceMap[key0] = { count: 0, name: student.name, discord: student.discord, major: student.major || session.major || 'General' };
+                absenceMap[key0].count += 1;
+                return;
+            }
             const grade = student.grade || 0;
             if (grade === 0) return; // Skip ungraded
 
@@ -479,13 +486,15 @@ async function getLeaderboard(major = null) {
                 ? ((v / (v + m)) * R) + ((m / (v + m)) * C)
                 : 0;
 
+            const ab = absenceMap[s.discord.toLowerCase()];
             return {
                 name: s.name,
                 discord: s.discord,
                 major: s.major,
                 averageGrade: bayesianAverage.toFixed(2),
                 sessionsCount: s.sessionsCount,
-                totalGrade: s.totalGrade
+                totalGrade: s.totalGrade,
+                absences: ab ? ab.count : 0
             };
         })
         .sort((a, b) => parseFloat(b.averageGrade) - parseFloat(a.averageGrade));

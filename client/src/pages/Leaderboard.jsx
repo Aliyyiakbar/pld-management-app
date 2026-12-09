@@ -211,6 +211,15 @@ const Leaderboard = () => {
                                     <span className="plds-badge">
                                         {student.sessionsCount} PLDs
                                     </span>
+                                    {student.absences > 0 && (
+                                        <span style={{
+                                            marginLeft: '0.4rem', fontSize: '0.68rem',
+                                            color: student.absences > 1 ? '#d32f2f' : '#e67e22',
+                                            fontWeight: 600,
+                                        }} title={`${student.absences} absence(s)`}>
+                                            {student.absences}×abs
+                                        </span>
+                                    )}
                                 </div>
 
                                 {/* Average Grade */}
