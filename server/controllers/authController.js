@@ -372,6 +372,20 @@ exports.requestPasswordReset = async (req, res) => {
         const user = await findUserByDiscordId(discordUsername);
         if (!user) return res.status(404).json({ error: 'Account not found with this Discord username' });
 
+        // Demo mode: no Discord bot — return the reset code in the response
+        if (process.env.PLD_DEMO_MODE === '1') {
+            const demoCode = crypto.randomInt(100000, 1000000).toString();
+            verifications[discordUsername] = {
+                code: demoCode,
+                type: 'password_reset',
+                username: user.username,
+                timestamp: Date.now(),
+                expiresAt: Date.now() + 10 * 60 * 1000,
+                attempts: 0
+            };
+            return res.json({ success: true, message: `[DEMO] Reset "sent" — use the code shown`, demoCode });
+        }
+
         const client = req.discordClient;
         if (!client) return res.status(500).json({ error: 'Discord Client not initialized' });
 
@@ -454,9 +468,9 @@ exports.resetPassword = async (req, res) => {
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
-        await updateUserPassword(record.username, hashedPassword);
 
-        // Invalidate all existing sessions after a reset
+        // Resolve the user id first — updateUserPassword keys on the id, not the username
+        let resetUserId = null;
         try {
             const { supabase } = require('../models/db');
             const { data: resetUser } = await supabase
@@ -464,10 +478,23 @@ exports.resetPassword = async (req, res) => {
                 .select('id')
                 .eq('username', record.username)
                 .single();
-            if (resetUser) {
-                const { revokeAllUserTokens } = require('../models/refreshTokenModel');
-                await revokeAllUserTokens(resetUser.id);
-            }
+            resetUserId = resetUser && resetUser.id;
+        } catch (lookupErr) {
+            console.error('[AUTH] Failed to look up user for password reset:', lookupErr.message);
+        }
+        if (!resetUserId) {
+            return res.status(500).json({ error: 'Account lookup failed during reset. Please try again.' });
+        }
+
+        const updated = await updateUserPassword(resetUserId, hashedPassword);
+        if (!updated) {
+            return res.status(500).json({ error: 'Password update failed. Please try again.' });
+        }
+
+        // Invalidate all existing sessions after a reset
+        try {
+            const { revokeAllUserTokens } = require('../models/refreshTokenModel');
+            await revokeAllUserTokens(resetUserId);
         } catch (revokeErr) {
             console.error('[AUTH] Failed to revoke sessions after password reset:', revokeErr.message);
         }

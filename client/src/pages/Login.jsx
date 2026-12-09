@@ -70,7 +70,12 @@ export default function Login() {
     setLoading(true);
     try {
       const res = await requestPasswordReset(discordUsername);
-      setMessage(res.message);
+      if (res.demoCode) {
+        setVerificationCode(res.demoCode);
+        setMessage(`[Demo mode] Your reset code is: ${res.demoCode} — in production this arrives via Discord DM`);
+      } else {
+        setMessage(res.message);
+      }
       setMode("perform-reset");
     } catch (err) {
       setError(err.response?.data?.error || err.message);

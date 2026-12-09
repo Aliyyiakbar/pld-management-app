@@ -587,3 +587,36 @@ test('fullstack: grades CSV export — mentor-only, correct shape', async () => 
     // notes truncated/escaped
     assert.ok(row.includes('"good, student"'), 'comma-containing notes quoted');
 });
+
+test('fullstack: password reset actually updates the password (regression: username passed instead of id)', async () => {
+    const bcrypt = require('bcryptjs');
+    const hash = bcrypt.hashSync('original-pass-1', 10);
+    inmem.store.users.push({
+        id: 'u-reset-1', username: 'resetuser', discordId: 'reset#0001',
+        password: hash, role: 'student', firstName: 'Reset', lastName: 'User',
+    });
+
+    // simulate a verified reset request in the store
+    const verifications = require('../utils/verificationStore');
+    verifications['reset#0001'] = {
+        code: '123456',
+        type: 'password_reset',
+        username: 'resetuser',
+        timestamp: Date.now(),
+        expiresAt: Date.now() + 10 * 60 * 1000,
+        attempts: 0,
+    };
+
+    const r = await api('POST', '/api/auth/reset-password', {
+        body: { discordUsername: 'reset#0001', code: '123456', newPassword: 'brand-new-pass-9' },
+    });
+    assert.strictEqual(r.status, 200, `reset failed: ${JSON.stringify(r.data)}`);
+
+    // new password must log in
+    const good = await api('POST', '/api/auth/login', { body: { username: 'resetuser', password: 'brand-new-pass-9' } });
+    assert.strictEqual(good.status, 200, 'login with new password must succeed after reset');
+
+    // old password must be dead
+    const bad = await api('POST', '/api/auth/login', { body: { username: 'resetuser', password: 'original-pass-1' } });
+    assert.strictEqual(bad.status, 401, 'old password must stop working after reset');
+});
