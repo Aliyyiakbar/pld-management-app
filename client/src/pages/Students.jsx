@@ -1,7 +1,7 @@
 // client/src/pages/Students.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getMasterStudents, addMasterStudent, updateMasterStudent, deleteMasterStudent, bulkAddMasterStudents, deleteAllMasterStudents, getMajors } from '../api';
+import { getMasterStudents, addMasterStudent, updateMasterStudent, deleteMasterStudent, bulkAddMasterStudents, deleteAllMasterStudents, getMajors, getRosterAbsenceCounts } from '../api';
 import { UserPlus, Trash2, Edit2, Check, X, Upload, Download, ArrowLeft, ShieldCheck, ShieldOff, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
@@ -28,6 +28,7 @@ export default function Students() {
     const [editDiscord, setEditDiscord] = useState('');
     const [editMajor, setEditMajor] = useState('');
     const [importing, setImporting] = useState(false);
+    const [absenceCounts, setAbsenceCounts] = useState({});
     const toast = useToast();
     const { confirm } = useConfirm();
 
@@ -37,12 +38,14 @@ export default function Students() {
 
     const fetchStudents = async () => {
         try {
-            const [studentsData, majorsData] = await Promise.all([
+            const [studentsData, majorsData, countsData] = await Promise.all([
                 getMasterStudents(),
-                getMajors()
+                getMajors(),
+                getRosterAbsenceCounts().catch(() => null)
             ]);
             setStudents(studentsData);
             setMajors(majorsData);
+            if (countsData && countsData.counts) setAbsenceCounts(countsData.counts);
             setLoading(false);
         } catch (err) {
             setError('Failed to fetch data');
@@ -348,7 +351,25 @@ export default function Students() {
                                                 value={editName}
                                                 onChange={e => setEditName(e.target.value)}
                                             />
-                                        ) : student.name}
+                                        ) : (
+                                            <>
+                                                {student.name}
+                                                {(() => {
+                                                    const n = absenceCounts[(student.discord || '').toLowerCase()] || 0;
+                                                    if (!n) return null;
+                                                    return (
+                                                        <span style={{
+                                                            marginLeft: '0.5rem', fontSize: '0.68rem',
+                                                            background: n > 1 ? 'rgba(211,47,47,0.15)' : 'rgba(230,126,34,0.15)',
+                                                            color: n > 1 ? '#d32f2f' : '#e67e22',
+                                                            padding: '1px 8px', borderRadius: '10px', fontWeight: 600,
+                                                        }}>
+                                                            {n} absent{n > 1 ? ' — PTO exhausted' : ' — PTO used'}
+                                                        </span>
+                                                    );
+                                                })()}
+                                            </>
+                                        )}
                                     </td>
                                     <td data-label="Discord">
                                         {editingId === student.id ? (

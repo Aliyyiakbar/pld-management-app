@@ -50,6 +50,32 @@ async function checkDiscordMembership(discordClient, discordUsername) {
  *       200:
  *         description: Array of students
  */
+// Absence counts across all sessions visible to this mentor — PTO tracking
+// for the master roster. Must be registered BEFORE the '/' handler? No — path differs.
+router.get('/absence-counts', requireAnyRole('mentor', 'admin'), async (req, res) => {
+    try {
+        const sessionModel = require('../models/sessionModel');
+        const majors = Array.isArray(req.user.majors) ? req.user.majors : (req.user.major ? [req.user.major] : []);
+        const sessions = req.user.role === 'admin'
+            ? await sessionModel.getSessionsByMentor(req.user.id) // admin: own+shared fallback, good enough for demo scale
+            : await sessionModel.getSessionsByMentor(req.user.id, majors);
+        const counts = {};
+        for (const sess of sessions || []) {
+            for (const st of sess.students || []) {
+                if (!st.discord) continue;
+                if (st.status === 'absent') {
+                    const key = st.discord.toLowerCase();
+                    counts[key] = (counts[key] || 0) + 1;
+                }
+            }
+        }
+        res.json({ counts });
+    } catch (err) {
+        console.error('[students/absence-counts]', err);
+        res.status(500).json({ error: 'Failed to compute absence counts' });
+    }
+});
+
 router.get('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const students = await studentModel.getStudents(req.user.id);

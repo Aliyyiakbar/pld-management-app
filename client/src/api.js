@@ -214,6 +214,7 @@ export const sendAllToDiscord = (sessionId) => api.post(`/api/sessions/${session
 
 // Students API
 export const getMasterStudents = () => api.get('/api/students');
+export const getRosterAbsenceCounts = () => api.get('/api/students/absence-counts');
 export const addMasterStudent = (studentData) => api.post('/api/students', studentData);
 export const bulkAddMasterStudents = (students) => api.post('/api/students/bulk', { students });
 export const updateMasterStudent = (id, studentData) => api.put(`/api/students/${id}`, studentData);
