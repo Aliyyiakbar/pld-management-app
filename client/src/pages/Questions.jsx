@@ -13,6 +13,7 @@ export default function Questions() {
     const [questionSets, setQuestionSets] = useState([]);
     const [loading, setLoading] = useState(true);
     const [selectedMajorView, setSelectedMajorView] = useState(null);
+    const [searchQuery, setSearchQuery] = useState('');
     const [error, setError] = useState(null);
     const [currentUser, setCurrentUser] = useState(null);
     const [mentors, setMentors] = useState([]);
@@ -264,7 +265,14 @@ export default function Questions() {
         displayMajors.push('General');
     }
 
-    const visibleSets = selectedMajorView ? questionSets.filter(s => (s.major || 'General') === selectedMajorView) : [];
+    const query = searchQuery.trim().toLowerCase();
+    const matchesQuery = (set) => {
+        if (!query) return true;
+        if ((set.topic || '').toLowerCase().includes(query)) return true;
+        return (set.questions || []).some(q => (q.text || q || '').toString().toLowerCase().includes(query));
+    };
+    const visibleSets = selectedMajorView ? questionSets.filter(s => (s.major || 'General') === selectedMajorView).filter(matchesQuery) : [];
+    const searchResults = query ? questionSets.filter(matchesQuery) : [];
 
     return (
         <div className="questions-container">
@@ -295,14 +303,38 @@ export default function Questions() {
                 // --- VIEW 1: MAJOR FOLDERS ---
                 <>
                     <p style={{ color: 'var(--text-secondary)', marginBottom: '1.5rem' }}>Select a major to view or create question sets.</p>
-                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
+                    <input
+                        type="text"
+                        value={searchQuery}
+                        onChange={e => setSearchQuery(e.target.value)}
+                        placeholder="Search all topics and questions..."
+                        style={{ width: '100%', maxWidth: 480, padding: '0.65rem 1rem', marginBottom: '1.5rem', borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--bg-input)', color: 'var(--text-main)', fontSize: '0.95rem' }}
+                    />
+                    {query && (
+                        <div style={{ marginBottom: '2rem' }}>
+                            <h3 style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>{searchResults.length} result{searchResults.length === 1 ? '' : 's'} across all majors</h3>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
+                                {searchResults.map(set => (
+                                    <div key={set.id} className="card" style={{ cursor: 'pointer', padding: '1rem' }} onClick={() => { setSelectedMajorView(set.major || 'General'); setSearchQuery(''); }}>
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <strong style={{ color: 'var(--color-primary)' }}>{set.topic}</strong>
+                                            <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', background: 'var(--bg-input)', padding: '2px 8px', borderRadius: 10 }}>{set.major || 'General'}</span>
+                                        </div>
+                                        <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: 4 }}>{set.questions?.length || 0} questions</div>
+                                    </div>
+                                ))}
+                                {searchResults.length === 0 && <p style={{ color: 'var(--text-secondary)' }}>No matches.</p>}
+                            </div>
+                        </div>
+                    )}
+                    <div style={{ display: query ? 'none' : 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1.5rem' }}>
                         {displayMajors.map(major => {
                             const count = setsByMajor[major]?.length || 0;
                             return (
                                 <div
                                     key={major}
                                     className="card"
-                                    onClick={() => setSelectedMajorView(major)}
+                                    onClick={() => { setSelectedMajorView(major); setSearchQuery(''); }}
                                     style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer', transition: 'all 0.2s', padding: '1.5rem' }}
                                     onMouseEnter={e => e.currentTarget.style.borderColor = 'var(--color-primary)'}
                                     onMouseLeave={e => e.currentTarget.style.borderColor = 'var(--border-color)'}
@@ -403,8 +435,15 @@ export default function Questions() {
                         </form>
                     </div>
 
-                    <div className="flex-between" style={{ marginBottom: '1rem' }}>
+                    <div className="flex-between" style={{ marginBottom: '1rem', gap: '1rem', flexWrap: 'wrap' }}>
                         <h2 style={{ margin: 0 }}>Available Topics</h2>
+                        <input
+                            type="text"
+                            value={searchQuery}
+                            onChange={e => setSearchQuery(e.target.value)}
+                            placeholder="Filter topics..."
+                            style={{ flex: 1, minWidth: 180, maxWidth: 320, padding: '0.5rem 0.9rem', borderRadius: 8, border: '1px solid var(--border-color)', background: 'var(--bg-input)', color: 'var(--text-main)', fontSize: '0.9rem' }}
+                        />
                         {questionSets.length > 0 && (
                             <button
                                 onClick={handleDeleteAll}
