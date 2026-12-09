@@ -43,6 +43,14 @@ const revokeFamily = async (familyId) => {
     if (error) throw error;
 };
 
+const revokeAllUserTokens = async (userId) => {
+    const { error } = await supabase
+        .from('refresh_tokens')
+        .update({ "isRevoked": true })
+        .eq('userId', userId);
+    if (error) throw error;
+};
+
 const deleteExpiredTokens = async () => {
     const { error } = await supabase
         .from('refresh_tokens')
@@ -56,5 +64,6 @@ module.exports = {
     createRefreshToken,
     revokeRefreshToken,
     revokeFamily,
+    revokeAllUserTokens,
     deleteExpiredTokens
 };

@@ -400,6 +400,22 @@ exports.resetPassword = async (req, res) => {
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         await updateUserPassword(record.username, hashedPassword);
 
+        // Invalidate all existing sessions after a reset
+        try {
+            const { supabase } = require('../models/db');
+            const { data: resetUser } = await supabase
+                .from('users')
+                .select('id')
+                .eq('username', record.username)
+                .single();
+            if (resetUser) {
+                const { revokeAllUserTokens } = require('../models/refreshTokenModel');
+                await revokeAllUserTokens(resetUser.id);
+            }
+        } catch (revokeErr) {
+            console.error('[AUTH] Failed to revoke sessions after password reset:', revokeErr.message);
+        }
+
         // Clean up
         delete verifications[discordUsername];
 

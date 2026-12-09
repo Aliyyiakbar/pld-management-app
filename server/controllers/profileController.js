@@ -72,6 +72,17 @@ exports.updateAvatar = async (req, res) => {
     try {
         const { avatar } = req.body;
         const avatarValue = avatar || null;
+
+        if (avatarValue) {
+            const isDataImage = typeof avatarValue === 'string' && avatarValue.startsWith('data:image/');
+            const isHttpUrl = typeof avatarValue === 'string' && /^https?:\/\//.test(avatarValue);
+            if (!isDataImage && !isHttpUrl) {
+                return res.status(400).json({ error: 'Avatar must be a data:image/* payload or an http(s) URL' });
+            }
+            if (isDataImage && avatarValue.length > 2.5 * 1024 * 1024) {
+                return res.status(400).json({ error: 'Avatar image too large (max ~2MB)' });
+            }
+        }
         console.log(`[ProfileController] Update avatar request for user: ${req.user.id}. Data length: ${avatarValue ? avatarValue.length : 0}`);
 
         if (!req.user || !req.user.id) {
@@ -97,6 +108,10 @@ exports.changePassword = async (req, res) => {
             return res.status(400).json({ error: 'Current and new passwords are required' });
         }
 
+        if (typeof newPassword !== 'string' || newPassword.length < 8) {
+            return res.status(400).json({ error: 'New password must be at least 8 characters long' });
+        }
+
         const user = await findUserById(req.user.id);
         const isMatch = await bcrypt.compare(currentPassword, user.password);
 
@@ -106,6 +121,15 @@ exports.changePassword = async (req, res) => {
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
         await updateUserPassword(user.id, hashedPassword);
+
+        // Invalidate every existing session — after a password change only
+        // the new password may mint tokens. The client simply re-logs in.
+        try {
+            const { revokeAllUserTokens } = require('../models/refreshTokenModel');
+            await revokeAllUserTokens(user.id);
+        } catch (revokeErr) {
+            console.error('[ProfileController] Failed to revoke sessions after password change:', revokeErr.message);
+        }
 
         res.json({ message: 'Password changed successfully' });
     } catch (err) {

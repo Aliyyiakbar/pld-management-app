@@ -10,6 +10,12 @@ exports.createSession = async (req, res) => {
         if (!groupName) {
             return res.status(400).json({ error: 'Missing required fields (Group Name)' });
         }
+        if (typeof groupName !== 'string' || groupName.length > 200) {
+            return res.status(400).json({ error: 'Group name must be a string of at most 200 characters' });
+        }
+        if (students !== undefined && !Array.isArray(students)) {
+            return res.status(400).json({ error: 'students must be an array' });
+        }
 
         const hasTopics = Array.isArray(topicIds) && topicIds.length > 0;
         const hasCustom = Array.isArray(customQuestions) && customQuestions.length > 0;
@@ -125,6 +131,12 @@ exports.updateGrade = async (req, res) => {
     try {
         const { sessionId, studentId } = req.params;
         const { grade } = req.body;
+        if (grade !== null && grade !== undefined && grade !== '') {
+            const numeric = Number(grade);
+            if (!Number.isInteger(numeric) || numeric < 1 || numeric > 5) {
+                return res.status(400).json({ error: 'Grade must be an integer between 1 and 5' });
+            }
+        }
         const updated = await sessionModel.updateStudentGrade(sessionId, studentId, grade);
         if (!updated) return res.status(404).json({ error: 'Student or Session not found' });
         res.json(updated);
@@ -137,6 +149,11 @@ exports.updateQuestions = async (req, res) => {
     try {
         const { sessionId, studentId } = req.params;
         const { answered, incorrect } = req.body;
+        for (const [field, value] of Object.entries({ answered, incorrect })) {
+            if (value !== undefined && (!Number.isInteger(Number(value)) || Number(value) < 0)) {
+                return res.status(400).json({ error: `${field} must be a non-negative integer` });
+            }
+        }
         const updated = await sessionModel.updateStudentQuestions(sessionId, studentId, { answered, incorrect });
         if (!updated) return res.status(404).json({ error: 'Student or Session not found' });
         res.json(updated);

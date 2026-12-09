@@ -3,6 +3,19 @@ const router = express.Router();
 const authMiddleware = require('../utils/authMiddleware');
 const { askAI: askAIWithFallback } = require('../services/aiClient');
 const { assertValidReportText } = require('../utils/reportText');
+const { rateLimit } = require('express-rate-limit');
+
+// AI endpoints cost real money per call — throttle per user so a script
+// or a stuck button cannot burn the provider quota. Authenticated user id
+// is the natural key; the middleware runs after authMiddleware.
+const aiLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 120,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => req.user?.id || req.ip,
+    message: { error: 'AI rate limit reached. Please wait a few minutes.' }
+});
 
 // --- AI Prompts ---
 
@@ -242,7 +255,7 @@ const { runCode } = require('../services/codeRunner');
  *       500:
  *         description: Server error
  */
-router.post('/evaluate', authMiddleware, async (req, res) => {
+router.post('/evaluate', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { language, code, tutorMode, expectedOutput } = req.body;
 
@@ -369,7 +382,7 @@ router.post('/evaluate', authMiddleware, async (req, res) => {
  *       500:
  *         description: Server error
  */
-router.post('/tutor-review', authMiddleware, async (req, res) => {
+router.post('/tutor-review', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { language, code, expectedOutput, realOutput } = req.body;
 
@@ -417,7 +430,7 @@ router.post('/tutor-review', authMiddleware, async (req, res) => {
  *       200:
  *         description: Array of questions
  */
-router.post('/generate-practice', authMiddleware, async (req, res) => {
+router.post('/generate-practice', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { topic, difficulty, count } = req.body;
         const prompt = `Generate ${count || 3} practice questions for: ${topic} (${difficulty}). Return ONLY a JSON array of strings. e.g. ["Q1", "Q2"]`;
@@ -459,7 +472,7 @@ router.post('/generate-practice', authMiddleware, async (req, res) => {
  *       200:
  *         description: Evaluation result
  */
-router.post('/evaluate-practice', authMiddleware, async (req, res) => {
+router.post('/evaluate-practice', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { question, answer, topic, difficulty } = req.body;
         const prompt = `Topic: ${topic}\nDifficulty: ${difficulty}\nQ: ${question}\nStudent: ${answer}\nEvaluate. Return ONLY JSON: {"score": 0-100, "feedback": "...", "correctAnswer": "..."}`;
@@ -503,7 +516,7 @@ router.post('/evaluate-practice', authMiddleware, async (req, res) => {
  *       200:
  *         description: AI Tutor response
  */
-router.post('/chat-tutor', authMiddleware, async (req, res) => {
+router.post('/chat-tutor', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { message, mentorReport, studentLevel, chatHistory } = req.body;
         
@@ -542,7 +555,7 @@ router.post('/chat-tutor', authMiddleware, async (req, res) => {
  *       200:
  *         description: Feedback string
  */
-router.post('/generate-feedback', authMiddleware, async (req, res) => {
+router.post('/generate-feedback', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { studentName, projectName, mentorNotes } = req.body;
         const prompt = `Student: ${studentName}\nProject: ${projectName}\nNotes: ${mentorNotes}`;
