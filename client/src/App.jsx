@@ -1,5 +1,6 @@
 // client/src/App.jsx
 import { Routes, Route, Navigate } from 'react-router-dom';
+import DemoBanner from './components/DemoBanner';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -97,6 +98,7 @@ export default function App() {
     <ToastProvider>
       <ConfirmProvider>
         <Layout>
+          <DemoBanner />
           <Suspense fallback={LazyFallback}>
         <Routes>
             <Route path="/login" element={<Login />} />
