@@ -97,7 +97,7 @@ function demoSeed() {
                 createdAt: new Date(Date.now() - 14 * 86400000).toISOString(),
                 students: [
                     { id: 'demo-student-1', discord: 'demo.student', name: 'Demo Student', grade: 5, result: 'Excellent session — solved both mediums without hints and your two-pointer explanation was interview-ready. Keep this pace.' },
-                    { id: 'ds2-b', discord: 'tural.demo', name: 'Tural Mammadov', grade: 3, result: 'Better edge-case handling this week, but you still rush into code before fully sizing the problem. Spend 2 minutes planning first.' },
+                    { id: 'ds2-b', discord: 'tural.demo', name: 'Tural Mammadov', status: 'absent' },
                     { id: 'ds2-c', discord: 'leyla.demo', name: 'Leyla Huseynova', grade: 5, result: 'Top performance — clean BFS implementation, correct complexity analysis, and you helped articulate the graph modeling step. Ready for harder graph problems.' },
                 ],
                 questions: { easy: [], medium: [], hard: [] },

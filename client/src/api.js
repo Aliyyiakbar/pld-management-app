@@ -208,6 +208,7 @@ export const evaluateCode = (payload) => api.post('/api/ai/evaluate', payload);
 export const tutorReview = (payload) => api.post('/api/ai/tutor-review', payload);
 
 export const toggleStudentStatus = (sessionId, studentId, status) => api.put(`/api/sessions/${sessionId}/students/${studentId}/status`, { status });
+export const getAbsenceCounts = (sessionId) => api.get(`/api/sessions/${sessionId}/absence-counts`);
 export const sendToDiscord = (sessionId, studentId) => api.post(`/api/sessions/${sessionId}/students/${studentId}/send`);
 export const sendAllToDiscord = (sessionId) => api.post(`/api/sessions/${sessionId}/send-all`);
 

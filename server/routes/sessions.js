@@ -745,4 +745,31 @@ router.get('/export/csv', requireRole('mentor'), async (req, res) => {
     }
 });
 
+
+/**
+ * /api/sessions/{sessionId}/absence-counts:
+ *   get:
+ *     summary: Absence count per student across the mentor's sessions (PTO tracking)
+ */
+router.get('/:sessionId/absence-counts', requireSessionMentorOwner, async (req, res) => {
+    try {
+        const sessionModel = require('../models/sessionModel');
+        const sessions = await sessionModel.getSessionsByMentor(req.user.id);
+        const counts = {};
+        for (const sess of sessions || []) {
+            for (const st of sess.students || []) {
+                if (!st.discord) continue;
+                if (st.status === 'absent') {
+                    const key = st.discord.toLowerCase();
+                    counts[key] = (counts[key] || 0) + 1;
+                }
+            }
+        }
+        res.json({ counts });
+    } catch (err) {
+        console.error('[absence-counts]', err);
+        res.status(500).json({ error: 'Failed to compute absence counts' });
+    }
+});
+
 module.exports = router;

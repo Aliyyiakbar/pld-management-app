@@ -4,7 +4,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Save, Send, Download, Lightbulb, HelpCircle, BookOpen, PhoneOff, CheckCircle, XCircle } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { generateFeedback } from '../services/aiService';
-import { getSession, saveStudentNotes, saveStudentResult, saveStudentGrade, saveStudentQuestions, endSession, sendToDiscord, sendAllToDiscord, toggleStudentStatus, removeSessionStudent } from '../api';
+import { getSession, saveStudentNotes, saveStudentResult, saveStudentGrade, saveStudentQuestions, endSession, sendToDiscord, sendAllToDiscord, toggleStudentStatus, removeSessionStudent, getAbsenceCounts } from '../api';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import './SessionRun.css';
@@ -22,6 +22,7 @@ export default function SessionRun() {
     const [grade, setGrade] = useState(0); // Current grade state
     const [savedGrade, setSavedGrade] = useState(0); // Confirmed/Saved grade
     const [results, setResults] = useState({}); // studentId -> feedback
+    const [absenceCounts, setAbsenceCounts] = useState({});
     const [sentStatus, setSentStatus] = useState({}); // studentId -> boolean
     const [showQuestions, setShowQuestions] = useState(true);
     const [navigationMode, setNavigationMode] = useState(false); // ESC toggle for navigation
@@ -118,6 +119,13 @@ export default function SessionRun() {
         window.addEventListener('keydown', handleKeyDown);
         return () => window.removeEventListener('keydown', handleKeyDown);
     }, [currentIndex, session, navigationMode]);
+
+    useEffect(() => {
+        if (!session?.id) return;
+        getAbsenceCounts(session.id)
+            .then((d) => { if (d && d.counts) setAbsenceCounts(d.counts); })
+            .catch(() => {});
+    }, [session?.id]);
 
     const fetchSession = async () => {
         try {
@@ -275,7 +283,12 @@ export default function SessionRun() {
     const handleToggleAbsence = async (studentId, currentStatus) => {
         const newStatus = currentStatus === 'absent' ? 'present' : 'absent';
         if (newStatus === 'absent') {
-            const isConfirmed = await confirm("Mark this student as absent? A PTO notification will be queued to send when you click 'Send All to Discord'.");
+            const st = session?.students?.find((s) => s.id === studentId);
+            const priorAbsences = absenceCounts[(st?.discord || '').toLowerCase()] || 0;
+            const ptoNote = priorAbsences === 0
+                ? '\n\nThis will be their FIRST absence (uses their 1 PTO).'
+                : `\n\n⚠️ This will be absence #${priorAbsences + 1} — PTO already used (${priorAbsences} prior).`;
+            const isConfirmed = await confirm("Mark this student as absent? A PTO notification will be queued to send when you click 'Send All to Discord'." + ptoNote);
             if (!isConfirmed) return;
         }
 
@@ -565,7 +578,23 @@ export default function SessionRun() {
                         </button>
 
                         <div style={{ textAlign: 'center' }}>
-                            <h2 style={{ margin: 0, color: 'var(--color-primary)' }}>{currentStudent.name}</h2>
+                            <h2 style={{ margin: 0, color: 'var(--color-primary)' }}>
+                                {currentStudent.name}
+                                {(() => {
+                                    const prior = absenceCounts[(currentStudent.discord || '').toLowerCase()] || 0;
+                                    if (prior === 0) return null;
+                                    return (
+                                        <span style={{
+                                            marginLeft: '0.6rem', fontSize: '0.7rem', verticalAlign: 'middle',
+                                            background: prior > 1 ? 'rgba(211,47,47,0.15)' : 'rgba(230,126,34,0.15)',
+                                            color: prior > 1 ? '#d32f2f' : '#e67e22',
+                                            padding: '2px 9px', borderRadius: '10px', fontWeight: 600,
+                                        }}>
+                                            {prior} absence{prior === 1 ? '' : 's'}{prior > 1 ? ' — PTO exhausted' : ' (PTO used)'}
+                                        </span>
+                                    );
+                                })()}
+                            </h2>
                             <div style={{ color: 'var(--text-secondary)' }}>{currentStudent.discord || 'No Discord ID'}</div>
                             <div style={{ marginTop: '0.5rem', fontWeight: 'bold', color: 'var(--text-main)' }}>{progressText}</div>
                         </div>
