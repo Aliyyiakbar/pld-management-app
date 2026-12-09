@@ -866,3 +866,12 @@ test('fullstack: registration requires verified proof — bypass impossible', as
     });
     assert.strictEqual(login.status, 401, 'unregistered user cannot log in');
 });
+
+test('unit: buildPlainTextAbsence reflects real PTO status', () => {
+    const { buildPlainTextAbsence } = require('../utils/reportText');
+    const first = buildPlainTextAbsence({ mentorName: 'M', studentName: 'S', groupName: 'G', absenceCount: 1 });
+    require('node:assert').ok(first.includes('first absence') && first.includes('PTO'), 'first absence wording');
+    const third = buildPlainTextAbsence({ mentorName: 'M', studentName: 'S', groupName: 'G', absenceCount: 3 });
+    require('node:assert').ok(third.includes('absence #3') && third.includes('already used'), 'repeat absence wording');
+    require('node:assert').ok(!third.includes('first absence'), 'no false PTO claim on repeat');
+});
