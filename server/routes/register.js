@@ -3,6 +3,17 @@ const router = express.Router();
 const generateCode = require("../utils/generateCode");
 const verifications = require("../utils/verificationStore");
 const { findUserByDiscordId } = require('../models/userModel');
+const { rateLimit } = require('express-rate-limit');
+
+// These endpoints trigger Discord DMs through the bot — without throttling
+// they are a free spam relay.
+const dmLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 15,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: 'Too many requests. Please try again later.'
+});
 
 /**
  * @swagger
@@ -30,7 +41,7 @@ const { findUserByDiscordId } = require('../models/userModel');
  *       200:
  *         description: Code sent to Discord
  */
-router.post("/", async (req, res) => {
+router.post("/", dmLimiter, async (req, res) => {
     const { discordUsername } = req.body;
     if (!discordUsername) return res.status(400).send("Discord username required");
 
