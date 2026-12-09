@@ -3,25 +3,53 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import Dashboard from './pages/Dashboard';
+
 import Landing from './pages/Landing';
-import History from './pages/History';
-import SessionRun from './pages/SessionRun';
-import WorkshopWorkspace from './pages/WorkshopWorkspace';
-import Workshops from './pages/Workshops';
-import Students from './pages/Students';
-import Questions from './pages/Questions';
-import StudentDashboard from './pages/StudentDashboard';
-import DeclareMajor from './pages/DeclareMajor';
-import StudentReportsPage from './pages/StudentReportsPage';
-import Leaderboard from './pages/Leaderboard';
-import AIPractice from './pages/AIPractice';
-import AdminPanel from './pages/AdminPanel';
-import AdminLogin from './pages/AdminLogin';
-import Calendar from './pages/Calendar';
-import Profile from './pages/Profile';
-import Announcements from './pages/Announcements';
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 import ProtectedRoute from './components/ProtectedRoute';
+import { lazy, Suspense } from 'react';
+
+// Route-level code splitting: heavy pages (editor, PDF export, CodeMirror,
+// jsPDF) only load when actually visited — first paint drops dramatically.
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const History = lazy(() => import('./pages/History'));
+const SessionRun = lazy(() => import('./pages/SessionRun'));
+const WorkshopWorkspace = lazy(() => import('./pages/WorkshopWorkspace'));
+const Workshops = lazy(() => import('./pages/Workshops'));
+const Students = lazy(() => import('./pages/Students'));
+const Questions = lazy(() => import('./pages/Questions'));
+const StudentDashboard = lazy(() => import('./pages/StudentDashboard'));
+const DeclareMajor = lazy(() => import('./pages/DeclareMajor'));
+const StudentReportsPage = lazy(() => import('./pages/StudentReportsPage'));
+const Leaderboard = lazy(() => import('./pages/Leaderboard'));
+const AIPractice = lazy(() => import('./pages/AIPractice'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
+const AdminLogin = lazy(() => import('./pages/AdminLogin'));
+const Calendar = lazy(() => import('./pages/Calendar'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Announcements = lazy(() => import('./pages/Announcements'));
+
+const LazyFallback = (
+    <div className="loading-container">
+        <div className="loader"></div>
+    </div>
+);
+
 
 import { ToastProvider } from './context/ToastContext';
 import { ConfirmProvider } from './context/ConfirmContext';
@@ -68,7 +96,8 @@ export default function App() {
     <ToastProvider>
       <ConfirmProvider>
         <Layout>
-          <Routes>
+          <Suspense fallback={LazyFallback}>
+        <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             
@@ -163,6 +192,7 @@ export default function App() {
 
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
+        </Suspense>
         </Layout>
       </ConfirmProvider>
     </ToastProvider>
