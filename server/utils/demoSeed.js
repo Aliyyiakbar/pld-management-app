@@ -55,12 +55,19 @@ function demoSeed() {
                 status: 'active',
                 createdAt: now,
                 students: [
-                    { id: 'demo-st-1', discord: 'demo.student', name: 'Demo Student', grade: null, notes: '', feedback: '' },
+                    { id: 'demo-st-1', discord: 'demo.student', name: 'Demo Student', grade: 4, notes: 'Good progress on arrays', feedback: 'Solid session — work on edge cases.', result: 'pass', answeredQuestions: 2, incorrectQuestions: 1 },
+                    { id: 'demo-st-2', discord: 'aysel.demo', name: 'Aysel Karimova', grade: 5, notes: '', feedback: 'Excellent problem decomposition.', result: 'pass', answeredQuestions: 3, incorrectQuestions: 0 },
+                    { id: 'demo-st-3', discord: 'tural.demo', name: 'Tural Mammadov', grade: 3, notes: '', feedback: 'Review two-pointer technique.', result: 'pass', answeredQuestions: 2, incorrectQuestions: 1 },
                 ],
                 questions: { easy: [], medium: [], hard: [] },
             },
         ],
-        students: [],
+        students: [
+            { id: 'roster-1', mentorId: 'demo-mentor-1', name: 'Aysel Karimova', discord: 'aysel.demo', major: 'CS', grade: 4, notes: 'Strong in graphs', createdAt: now },
+            { id: 'roster-2', mentorId: 'demo-mentor-1', name: 'Tural Mammadov', discord: 'tural.demo', major: 'CS', grade: 3, notes: 'Needs practice with DP', createdAt: now },
+            { id: 'roster-3', mentorId: 'demo-mentor-1', name: 'Leyla Huseynova', discord: 'leyla.demo', major: 'CS', grade: 5, notes: 'Consistent top performer', createdAt: now },
+            { id: 'roster-4', mentorId: 'demo-mentor-1', name: 'Rauf Aliyev', discord: 'rauf.demo', major: 'CS', grade: 2, notes: 'Missed last two sessions', createdAt: now },
+        ],
         announcements: [],
         announcement_recipients: [],
         majors: [
