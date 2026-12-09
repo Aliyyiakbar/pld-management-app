@@ -111,6 +111,7 @@ app.get('/api/config', (req, res) => {
             ? [
                 { role: 'mentor', username: 'mentor', password: 'demo12345' },
                 { role: 'student', username: 'student', password: 'demo12345' },
+                { role: 'admin', username: 'admin', password: 'admin12345', note: 'at /admin-login' },
             ]
             : undefined,
     });

@@ -198,7 +198,12 @@ exports.register = async (req, res) => {
 exports.adminLogin = async (req, res) => {
     try {
         const { username, password } = req.body || {};
-        const validAdminPass = process.env.ADMIN_PASSWORD;
+        let validAdminPass = process.env.ADMIN_PASSWORD;
+        if (!validAdminPass && process.env.PLD_DEMO_MODE === '1') {
+            // Demo instances are throwaway — a documented default is fine here
+            // and lets evaluators explore the admin panel.
+            validAdminPass = 'admin12345';
+        }
         if (!validAdminPass) {
             return res.status(503).json({ error: 'Admin login is not configured on this server' });
         }
