@@ -301,6 +301,15 @@ export default function SessionRun() {
                 );
                 return { ...prev, students: newStudents };
             });
+            // Keep absence counts in sync locally so the badge reflects the change
+            const discord = (session.students.find(s => s.id === studentId)?.discord || '').toLowerCase();
+            if (discord) {
+                setAbsenceCounts(prev => {
+                    const cur = prev[discord] || 0;
+                    const next = newStatus === 'absent' ? cur + 1 : Math.max(0, cur - 1);
+                    return { ...prev, [discord]: next };
+                });
+            }
         } catch (err) {
             console.error('Error toggling status:', err);
             toast.error("Failed to update status");
