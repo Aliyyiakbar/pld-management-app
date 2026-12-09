@@ -83,3 +83,48 @@ cd client && npm run build                 → built with 0 errors
 | `GEMINI_API_KEY` | Fallback provider key |
 | `GEMINI_MODEL` | Gemini primary (default `gemini-2.0-flash`) |
 | `GEMINI_FALLBACK_MODELS` | Comma-separated Gemini fallbacks |
+
+## Follow-up hardening round (same sprint, continued)
+
+### Critical production-boot crash fixed
+- **Root cause**: `uuid@13` is ESM-only — `require('uuid')` throws
+  `ERR_REQUIRE_ESM` in CommonJS, so the entire Express server crashed at
+  boot in production. Unit tests never caught it because they mock the model
+  layer.
+- **Fix**: replaced with Node's native `crypto.randomUUID` across all models
+  and `authController`; dropped the dependency. Added
+  `tests/server-boot.smoke.test.js` — spawns the real entrypoint and asserts
+  it reaches steady state.
+
+### Authorization holes closed
+- `GET/DELETE /api/users/admin*` were open to ANY authenticated token
+  (comment in code even admitted it) — now `requireRole('admin')`.
+- `DELETE /api/sessions/:sessionId/students/:studentId` (removeStudent) had
+  NO ownership check — any user could remove students from any session.
+- `POST .../submit-code` and `PUT /:id/workshop-code` had no membership
+  check — now `requireSessionMemberOrMentor`.
+- `GET /api/sessions/:id` was world-readable — now member-or-mentor only.
+- Write endpoints on `/api/students`, `/api/questions`,
+  `/api/announcements`, `/api/majors` now require mentor or admin role via
+  new `requireAnyRole` helper.
+- 4 AI endpoints (`/generate-practice`, `/evaluate-practice`,
+  `/chat-tutor`, `/generate-feedback`) had NO auth middleware at all —
+  unauthenticated AI cost abuse. Now protected.
+- Added `tests/authz-middleware.test.js` exercising the REAL middleware
+  logic: mentor ownership, student membership via case-insensitive discord
+  matching, non-member 403s, 404 for missing sessions, self-only chat
+  access for students.
+
+### Rate limiting
+- `express-rate-limit` on `/api/auth/login`, `/register` (30/15min) and
+  password-reset endpoints (10/15min) — brute-force protection.
+
+### Validation
+- Registration now enforces password min length 8 and username 3-32 chars.
+
+### Coverage
+- `tests/code-execution.test.js` — scanner blocks dangerous imports,
+  sandbox executes python+javascript, infinite loops killed by the 5s
+  timeout, temp files cleaned up, errors captured.
+
+Full suite: **13 test files, 0 failures** · client build green.

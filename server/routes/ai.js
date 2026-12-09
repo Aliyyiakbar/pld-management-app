@@ -417,7 +417,7 @@ router.post('/tutor-review', authMiddleware, async (req, res) => {
  *       200:
  *         description: Array of questions
  */
-router.post('/generate-practice', async (req, res) => {
+router.post('/generate-practice', authMiddleware, async (req, res) => {
     try {
         const { topic, difficulty, count } = req.body;
         const prompt = `Generate ${count || 3} practice questions for: ${topic} (${difficulty}). Return ONLY a JSON array of strings. e.g. ["Q1", "Q2"]`;
@@ -459,7 +459,7 @@ router.post('/generate-practice', async (req, res) => {
  *       200:
  *         description: Evaluation result
  */
-router.post('/evaluate-practice', async (req, res) => {
+router.post('/evaluate-practice', authMiddleware, async (req, res) => {
     try {
         const { question, answer, topic, difficulty } = req.body;
         const prompt = `Topic: ${topic}\nDifficulty: ${difficulty}\nQ: ${question}\nStudent: ${answer}\nEvaluate. Return ONLY JSON: {"score": 0-100, "feedback": "...", "correctAnswer": "..."}`;
@@ -503,7 +503,7 @@ router.post('/evaluate-practice', async (req, res) => {
  *       200:
  *         description: AI Tutor response
  */
-router.post('/chat-tutor', async (req, res) => {
+router.post('/chat-tutor', authMiddleware, async (req, res) => {
     try {
         const { message, mentorReport, studentLevel, chatHistory } = req.body;
         
@@ -542,7 +542,7 @@ router.post('/chat-tutor', async (req, res) => {
  *       200:
  *         description: Feedback string
  */
-router.post('/generate-feedback', async (req, res) => {
+router.post('/generate-feedback', authMiddleware, async (req, res) => {
     try {
         const { studentName, projectName, mentorNotes } = req.body;
         const prompt = `Student: ${studentName}\nProject: ${projectName}\nNotes: ${mentorNotes}`;

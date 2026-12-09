@@ -2,6 +2,25 @@
 const express = require('express');
 const router = express.Router();
 const authController = require('../controllers/authController');
+const { rateLimit } = require('express-rate-limit');
+
+// Brute-force protection on credential endpoints. Generous enough for
+// legitimate users, tight enough to make password spraying impractical.
+const credentialLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    limit: 30,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many attempts. Please try again later.' }
+});
+
+const resetLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    message: { error: 'Too many reset attempts. Please try again later.' }
+});
 
 console.log('[AUTH ROUTER] Initializing auth routes...');
 
@@ -39,7 +58,7 @@ console.log('[AUTH ROUTER] Initializing auth routes...');
  *       200:
  *         description: User registered successfully
  */
-router.post('/register', authController.register);
+router.post('/register', credentialLimiter, authController.register);
 
 /**
  * @swagger
@@ -62,7 +81,7 @@ router.post('/register', authController.register);
  *       200:
  *         description: Login successful, returns token
  */
-router.post('/login', authController.login);
+router.post('/login', credentialLimiter, authController.login);
 
 /**
  * @swagger
@@ -107,7 +126,7 @@ router.post('/logout', authController.logout);
  *       200:
  *         description: Reset code sent via Discord DM
  */
-router.post('/request-password-reset', authController.requestPasswordReset);
+router.post('/request-password-reset', resetLimiter, authController.requestPasswordReset);
 
 /**
  * @swagger
@@ -132,7 +151,7 @@ router.post('/request-password-reset', authController.requestPasswordReset);
  *       200:
  *         description: Password updated
  */
-router.post('/reset-password', authController.resetPassword);
+router.post('/reset-password', resetLimiter, authController.resetPassword);
 
 /**
  * @swagger

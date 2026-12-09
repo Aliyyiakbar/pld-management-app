@@ -78,6 +78,14 @@ exports.register = async (req, res) => {
             return res.status(400).json({ error: 'Username cannot contain spaces' });
         }
 
+        if (typeof password !== 'string' || password.length < 8) {
+            return res.status(400).json({ error: 'Password must be at least 8 characters long' });
+        }
+
+        if (typeof username !== 'string' || username.length < 3 || username.length > 32) {
+            return res.status(400).json({ error: 'Username must be 3-32 characters long' });
+        }
+
         const existing = await findUserByUsername(username);
         if (existing) return res.status(400).json({ error: 'Username taken' });
 
