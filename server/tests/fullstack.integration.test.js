@@ -620,3 +620,31 @@ test('fullstack: password reset actually updates the password (regression: usern
     const bad = await api('POST', '/api/auth/login', { body: { username: 'resetuser', password: 'original-pass-1' } });
     assert.strictEqual(bad.status, 401, 'old password must stop working after reset');
 });
+
+test('fullstack: send-all blocks placeholder/error feedback, sends valid feedback', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET,
+        { expiresIn: '1h' }
+    );
+    inmem.store.sessions.push({
+        id: 'sess-sendall-1',
+        mentorId: 'u-mentor-1',
+        major: 'CS',
+        groupName: 'SendAll Test',
+        status: 'active',
+        students: [
+            { id: 'st-ok', discord: 'ok#0001', name: 'Valid Kid', grade: 4, result: 'Genuinely strong performance on graph problems this week.' },
+            { id: 'st-bad', discord: 'bad#0001', name: 'Error Kid', grade: 3, result: 'Failed to generate feedback. Please try again.' },
+        ],
+        questions: { easy: [], medium: [], hard: [] },
+    });
+    const r = await api('POST', '/api/sessions/sess-sendall-1/send-all', { token: mentorToken, body: {} });
+    assert.strictEqual(r.status, 200, `send-all failed: ${JSON.stringify(r.data).slice(0, 200)}`);
+    const summary = r.data.summary || r.data.results || [];
+    const okEntry = summary.find(s => s.discord === 'ok#0001' || s.student === 'Valid Kid');
+    const badEntry = summary.find(s => s.discord === 'bad#0001' || s.student === 'Error Kid');
+    assert.ok(okEntry && okEntry.success === true, `valid feedback must send: ${JSON.stringify(okEntry)}`);
+    assert.ok(badEntry && badEntry.success === false, `placeholder feedback must be blocked: ${JSON.stringify(badEntry)}`);
+});
