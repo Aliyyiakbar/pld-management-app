@@ -817,3 +817,52 @@ test('fullstack: question bank — CRUD ownership, mentor isolation', async () =
     const delOwn = await api('DELETE', `/api/questions/${qid}`, { token: mentorToken });
     assert.strictEqual(delOwn.status, 200);
 });
+
+test('fullstack: session lifecycle — end session, leaderboard reflects grades', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const create = await api('POST', '/api/sessions', {
+        token: mentorToken,
+        body: { groupName: 'Lifecycle Test', major: 'CS', topicIds: ['q-1'], students: [{ name: 'LC Student', discord: 'lc#0001' }] },
+    });
+    assert.strictEqual(create.status, 200);
+    const sid = create.data.id;
+    const studentEntry = create.data.students[0];
+
+    // grade the student
+    const gr = await api('PUT', `/api/sessions/${sid}/students/${studentEntry.id}/grade`, {
+        token: mentorToken, body: { grade: 5 },
+    });
+    assert.strictEqual(gr.status, 200);
+
+    // end the session
+    const end = await api('POST', `/api/sessions/${sid}/end`, { token: mentorToken });
+    assert.strictEqual(end.status, 200, `end: ${JSON.stringify(end.data)}`);
+
+    // session now completed
+    const detail = await api('GET', `/api/sessions/${sid}`, { token: mentorToken });
+    assert.strictEqual(detail.data.status, 'completed');
+
+    // leaderboard includes the graded student
+    const lb = await api('GET', '/api/sessions/stats/leaderboard', { token: mentorToken });
+    assert.strictEqual(lb.status, 200, `leaderboard: ${lb.status}`);
+    const rows = Array.isArray(lb.data) ? lb.data : (lb.data.leaderboard || lb.data.rows || []);
+    assert.ok(rows.some(r => (r.discord || '').includes('lc#0001') || (r.name || '').includes('LC Student')), 'student on leaderboard');
+});
+
+test('fullstack: registration requires verified proof — bypass impossible', async () => {
+    // attempt registration with no proof at all
+    const noProof = await api('POST', '/api/auth/register', {
+        body: { username: 'sneaky', password: 'password123', discordId: 'mentor#0001', firstName: 'S', lastName: 'N' },
+    });
+    assert.ok([400, 401, 403].includes(noProof.status), `no-proof register blocked, got ${noProof.status}: ${JSON.stringify(noProof.data).slice(0, 120)}`);
+
+    // the sneaky user must NOT exist
+    const login = await api('POST', '/api/auth/login', {
+        body: { username: 'sneaky', password: 'password123' },
+    });
+    assert.strictEqual(login.status, 401, 'unregistered user cannot log in');
+});
