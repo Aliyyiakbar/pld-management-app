@@ -535,3 +535,55 @@ test('fullstack: transcribe endpoint — auth required, rejects non-audio, demo 
         assert.ok(res.data.transcript, 'transcript present');
     }
 });
+
+test('fullstack: grades CSV export — mentor-only, correct shape', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET,
+        { expiresIn: '1h' }
+    );
+    const studentToken = jwt.sign(
+        { id: 'st-1', discordId: 'aysel#1111', role: 'student' },
+        process.env.JWT_SECRET,
+        { expiresIn: '1h' }
+    );
+
+    inmem.store.sessions.push({
+        id: 'sess-export-1',
+        mentorId: 'u-mentor-1',
+        major: 'CS',
+        groupName: 'Export, Group "A"',
+        status: 'completed',
+        scheduled_date: '2026-11-20T18:00:00.000Z',
+        students: [
+            { id: 'st-1', discord: 'aysel#1111', name: 'Aysel, Q.', grade: 5, status: 'present', notes: 'good, student' },
+            { id: 'st-2', discord: 'tural#2222', name: 'Tural', grade: 3, status: 'present' },
+        ],
+    });
+
+    // student rejected
+    const denied = await api('GET', '/api/sessions/export/csv', { token: studentToken });
+    assert.strictEqual(denied.status, 403);
+
+    // anonymous rejected
+    const anon = await api('GET', '/api/sessions/export/csv');
+    assert.ok([401, 403].includes(anon.status));
+
+    // mentor gets CSV
+    const res = await fetch(baseUrl + '/api/sessions/export/csv', {
+        headers: { authorization: `Bearer ${mentorToken}` },
+    });
+    assert.strictEqual(res.status, 200);
+    assert.ok((res.headers.get('content-type') || '').includes('text/csv'));
+    const text = await res.text();
+    const lines = text.replace(/^\ufeff/, '').trim().split('\n');
+    assert.ok(lines[0].startsWith('session_id,date,'), 'header row');
+    const row = lines.find(l => l.includes('sess-export-1'));
+    assert.ok(row, 'export session row present');
+    assert.ok(row.includes('"Aysel, Q."'), 'comma-containing name is quoted');
+    assert.ok(row.includes('aysel#1111'), 'discord present');
+    assert.ok(row.includes(',5,'), 'grade present');
+    // notes truncated/escaped
+    assert.ok(row.includes('"good, student"'), 'comma-containing notes quoted');
+});
