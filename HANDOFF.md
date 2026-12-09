@@ -187,3 +187,20 @@ Full suite: **13 test files, 0 failures** · client build green.
 - Landing page: how-it-works section, entrance animations. Workshop polling pauses
   in background tabs.
 
+## Round 8 — privacy, CI live, schema completion, resilience
+
+- **Privacy**: student-facing session payloads no longer expose other students'
+  grades, notes, feedback or submissions (both `/api/sessions` list and
+  `/api/sessions/:id`). Teammate names/discords remain for collaboration.
+  `/api/sessions/joinable` now returns metadata only — no rosters at all.
+  Regression tests assert both the strip and the mentor's full visibility.
+- **CI is live and green** on the fork: runs on every branch push. Fixed
+  `npm install` producing a broken module tree in CI by switching to `npm ci`.
+- Schema completed: all columns the code uses (users/students/questions/sessions),
+  workshop_data jsonb, scheduled_date, announcements + recipients, majors,
+  hot-path indexes.
+- Server: process-level crash handlers; Docker uses `npm ci --omit=dev`.
+- 52 internal-error leaks (`err.message` in 500 responses) replaced with generic
+  messages; 47 silent catch blocks now log server-side.
+- DEPLOYMENT.md: full Render+Vercel+Supabase guide for a fresh instance.
+
