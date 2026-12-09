@@ -576,6 +576,12 @@ router.post('/chat-tutor', authMiddleware, aiLimiter, async (req, res) => {
 router.post('/generate-feedback', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { studentName, projectName, mentorNotes } = req.body;
+        if (!studentName || !mentorNotes) {
+            return res.status(400).json({ error: 'studentName and mentorNotes are required' });
+        }
+        if (String(mentorNotes).length > 5000 || String(studentName).length > 200) {
+            return res.status(400).json({ error: 'Input too long' });
+        }
         const prompt = `Student: ${studentName}\nProject: ${projectName}\nNotes: ${mentorNotes}`;
         
         const feedback = assertValidReportText(await askAI(prompt, BASE_FEEDBACK_PROMPT));

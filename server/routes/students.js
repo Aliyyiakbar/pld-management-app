@@ -188,7 +188,15 @@ router.post('/bulk', requireAnyRole('mentor', 'admin'), async (req, res) => {
         if (!Array.isArray(students)) {
             return res.status(400).json({ error: 'Data must be an array of students' });
         }
-        const created = await studentModel.bulkAddStudents(req.user.id, students);
+        if (students.length > 500) {
+            return res.status(400).json({ error: 'At most 500 students per bulk import' });
+        }
+        const invalid = students.some(s => !s || typeof s.name !== 'string' || !s.name.trim() || s.name.length > 120);
+        if (invalid) {
+            return res.status(400).json({ error: 'Every student needs a non-empty name of at most 120 characters' });
+        }
+        const cleaned = students.map(s => ({ ...s, name: s.name.trim(), discord: (s.discord || '').trim() }));
+        const created = await studentModel.bulkAddStudents(req.user.id, cleaned);
 
         // Auto-verify: check Discord membership for each student (in parallel, max 5 at a time)
         const results = [];
