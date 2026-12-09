@@ -32,7 +32,7 @@ export default function Register() {
             setCodeSent(true);
             setVerificationStatus(message);
         } catch (err) {
-            setError(err.message);
+            setError(err.response?.data?.error || (typeof err.response?.data === 'string' ? err.response.data : null) || err.message);
         } finally {
             setIsLoading(false);
         }
@@ -52,7 +52,7 @@ export default function Register() {
             setIsVerified(true);
             setVerificationStatus(message);
         } catch (err) {
-            setError(err.message);
+            setError(err.response?.data?.error || (typeof err.response?.data === 'string' ? err.response.data : null) || err.message);
         } finally {
             setIsLoading(false);
         }
@@ -82,7 +82,7 @@ export default function Register() {
                 navigate('/');
             }
         } catch (err) {
-            setError(err.message);
+            setError(err.response?.data?.error || (typeof err.response?.data === 'string' ? err.response.data : null) || err.message);
         }
     };
 
