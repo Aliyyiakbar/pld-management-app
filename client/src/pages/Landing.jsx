@@ -129,6 +129,21 @@ export default function Landing() {
                 </div>
             </section>
 
+            <section className="landing-showcase">
+                <h2>See it in action</h2>
+                <p className="landing-showcase-sub">The mentor dashboard — live session tracking, performance analytics and one-click session creation. Dark and light themes included.</p>
+                <div className="landing-showcase-grid">
+                    <figure className="landing-showcase-item">
+                        <img src="/showcase/dashboard-dark.png" alt="Mentor dashboard in dark theme" loading="lazy" />
+                        <figcaption>Dark theme</figcaption>
+                    </figure>
+                    <figure className="landing-showcase-item">
+                        <img src="/showcase/dashboard-light.png" alt="Mentor dashboard in light theme" loading="lazy" />
+                        <figcaption>Light theme</figcaption>
+                    </figure>
+                </div>
+            </section>
+
             <section className="landing-cta">
                 <Shield size={28} />
                 <h2>Built for mentors, loved by students.</h2>
