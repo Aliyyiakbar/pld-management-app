@@ -648,3 +648,46 @@ test('fullstack: send-all blocks placeholder/error feedback, sends valid feedbac
     assert.ok(okEntry && okEntry.success === true, `valid feedback must send: ${JSON.stringify(okEntry)}`);
     assert.ok(badEntry && badEntry.success === false, `placeholder feedback must be blocked: ${JSON.stringify(badEntry)}`);
 });
+
+test('fullstack: absence counts — mentor-only, counts absent statuses across sessions', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET,
+        { expiresIn: '1h' }
+    );
+    const studentToken = jwt.sign(
+        { id: 'st-1', discordId: 'aysel#1111', role: 'student' },
+        process.env.JWT_SECRET,
+        { expiresIn: '1h' }
+    );
+
+    inmem.store.sessions.push({
+        id: 'sess-abs-1', mentorId: 'u-mentor-1', major: 'CS', groupName: 'Abs A', status: 'completed',
+        students: [
+            { id: 'x1', discord: 'repeat#0001', name: 'Repeat Offender', status: 'absent' },
+            { id: 'x2', discord: 'present#0001', name: 'Present Kid', status: 'present', grade: 4 },
+        ],
+    });
+    inmem.store.sessions.push({
+        id: 'sess-abs-2', mentorId: 'u-mentor-1', major: 'CS', groupName: 'Abs B', status: 'completed',
+        students: [
+            { id: 'x1', discord: 'repeat#0001', name: 'Repeat Offender', status: 'absent' },
+        ],
+    });
+
+    // student forbidden
+    const denied = await api('GET', '/api/sessions/sess-abs-1/absence-counts', { token: studentToken });
+    assert.strictEqual(denied.status, 403);
+
+    // mentor gets counts (case-insensitive keys)
+    const r = await api('GET', '/api/sessions/sess-abs-1/absence-counts', { token: mentorToken });
+    assert.strictEqual(r.status, 200);
+    assert.strictEqual(r.data.counts['repeat#0001'], 2, 'two absences counted across sessions');
+    assert.ok(!r.data.counts['present#0001'], 'present student not counted');
+
+    // roster endpoint agrees
+    const roster = await api('GET', '/api/students/absence-counts', { token: mentorToken });
+    assert.strictEqual(roster.status, 200);
+    assert.strictEqual(roster.data.counts['repeat#0001'], 2);
+});
