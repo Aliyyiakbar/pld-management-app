@@ -1,5 +1,39 @@
 # Deployment Guide
 
+## Pre-flight: accounts you need first
+
+### 1. Supabase (database — free tier is fine)
+1. supabase.com → New project → save the database password
+2. Project Settings → API → copy `Project URL` (= `SUPABASE_URL`) and `service_role` key (= `SUPABASE_KEY`)
+   - use the **service_role** key, not anon — the server needs full table access
+   - keep it server-side only; never put it in the client or VITE_* vars
+3. SQL Editor → paste `server/supabase_schema.sql` → Run
+
+### 2. Discord bot (DMs, verification codes, reminders)
+1. discord.com/developers/applications → New Application → Bot → Reset Token → copy (= `DISCORD_TOKEN`)
+2. Enable **Message Content Intent** and **Server Members Intent** under Bot → Privileged Gateway Intents
+3. OAuth2 → URL Generator → scope `bot`, permissions: Send Messages, Read Messages, Manage Roles (for verification)
+4. Invite it to your server with the generated URL
+5. `DISCORD_GUILD_ID` = right-click your server → Copy Server ID (needs Discord developer mode on)
+6. Role IDs likewise: right-click role in Server Settings → Roles
+
+### 3. Discord OAuth (login with Discord)
+Same application → OAuth2 → copy Client ID / Secret, add redirect
+`https://<your-backend>/api/auth/discord/callback` (= `REDIRECT_URI`)
+
+### 4. AI keys (at least one)
+- OpenRouter: openrouter.ai/keys → `OPENROUTER_API_KEY` (free models work)
+- Gemini: aistudio.google.com/apikey → `GEMINI_API_KEY` (needed for SmartMic transcription)
+
+### Security notes
+- `JWT_SECRET`: generate with `openssl rand -hex 32`
+- `ADMIN_PASSWORD`: fresh, unique — the old VITE_-prefixed password shipped inside the
+  public client bundle and must be considered compromised
+- In Supabase you can enable RLS on all tables — the server-side service key bypasses it,
+  and it blocks anon-key access entirely (recommended once everything works)
+
+---
+
 ## Option A — single container (simplest)
 
 The root `Dockerfile` builds the client and serves everything from one Node process —
