@@ -64,18 +64,24 @@ async function testTempCleanup() {
     const fs = require('fs');
     const path = require('path');
     const tempDir = path.join(__dirname, '..', 'temp');
-    // Snapshot pre-existing entries: the boot sweep deliberately preserves
-    // directories younger than 10 minutes, so a dev's manual experiments
-    // can legitimately be present — only NEW leftovers mean a leak.
-    const preexisting = new Set(fs.existsSync(tempDir) ? fs.readdirSync(tempDir) : []);
-    await runCode('python', 'print("cleanup check")');
-    // Other test files execute code in parallel — give their in-flight
-    // executions a moment to finish and clean up before asserting.
-    await new Promise((resolve) => setTimeout(resolve, 750));
-    const leftovers = fs.existsSync(tempDir)
-        ? fs.readdirSync(tempDir).filter((e) => !preexisting.has(e)).length
-        : 0;
-    assert.equal(leftovers, 0, 'temp files must be cleaned up after execution');
+    // Parallel test files constantly start their own executions, so directory
+    // counts can never reach zero during the suite. Instead verify precisely:
+    // tag our own execution with a unique marker — its workDir contains a
+    // main.py with that marker — and assert no directory with our marker
+    // survives. Foreign in-flight directories are irrelevant.
+    const marker = `mk${Date.now()}${Math.random().toString(16).slice(2)}`;
+    await runCode('python', `print("cleanup check") # ${marker}`);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    let contaminated = false;
+    if (fs.existsSync(tempDir)) {
+        for (const entry of fs.readdirSync(tempDir)) {
+            try {
+                const content = fs.readFileSync(path.join(tempDir, entry, 'main.py'), 'utf8');
+                if (content.includes(marker)) contaminated = true;
+            } catch (e) { /* not a python dir or already gone — fine */ }
+        }
+    }
+    assert.equal(contaminated, false, 'temp files must be cleaned up after execution');
     console.log('ok - temp files cleaned up');
 }
 

@@ -132,6 +132,10 @@ function execFileAsync(command, args, options) {
     // 'exit' as authoritative: flush pipes for a short grace period, then
     // settle with whatever output arrived.
     child.on('exit', (code, signal) => {
+      // The direct child is dead — the kill timer has nothing left to do.
+      // Clear it immediately so a slow pipe flush near the deadline can't
+      // misreport a successful execution as a timeout.
+      clearTimeout(timer);
       setTimeout(() => {
         if (!settled) {
           try { child.stdout.destroy(); } catch (e) { /* fine */ }
