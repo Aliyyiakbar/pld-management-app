@@ -475,6 +475,12 @@ router.post('/generate-practice', authMiddleware, aiLimiter, async (req, res) =>
 router.post('/evaluate-practice', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { question, answer, topic, difficulty } = req.body;
+        if (!answer || typeof answer !== 'string') {
+            return res.status(400).json({ error: 'Answer is required' });
+        }
+        if ((answer || '').length > 10000 || (question || '').length > 5000) {
+            return res.status(400).json({ error: 'Input too long' });
+        }
         const prompt = `Topic: ${topic}\nDifficulty: ${difficulty}\nQ: ${question}\nStudent: ${answer}\nEvaluate. Return ONLY JSON: {"score": 0-100, "feedback": "...", "correctAnswer": "..."}`;
         
         const content = await askAI(prompt, 'You are an AI Practice Bot.');
@@ -519,6 +525,15 @@ router.post('/evaluate-practice', authMiddleware, aiLimiter, async (req, res) =>
 router.post('/chat-tutor', authMiddleware, aiLimiter, async (req, res) => {
     try {
         const { message, mentorReport, studentLevel, chatHistory } = req.body;
+        if (!message || typeof message !== 'string') {
+            return res.status(400).json({ error: 'Message is required' });
+        }
+        if (message.length > 4000) {
+            return res.status(400).json({ error: 'Message too long' });
+        }
+        if (chatHistory && (!Array.isArray(chatHistory) || chatHistory.length > 50)) {
+            return res.status(400).json({ error: 'chatHistory must be an array of at most 50 entries' });
+        }
         
         const historyText = chatHistory?.map(m => `${m.role}: ${m.content}`).join('\n') || '';
         const prompt = `Report: ${JSON.stringify(mentorReport)}\nLevel: ${studentLevel}\nHistory:\n${historyText}\nStudent: ${message}`;
