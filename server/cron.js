@@ -93,8 +93,22 @@ async function resetWeeklyPldPreferences() {
     }
 }
 
+async function sweepExpiredRefreshTokens() {
+    try {
+        const { deleteExpiredTokens } = require('./models/refreshTokenModel');
+        await deleteExpiredTokens();
+        console.log('[Cron] Expired refresh tokens swept.');
+    } catch (err) {
+        console.error('[Cron] Failed to sweep expired refresh tokens:', err.message);
+    }
+}
+
 function startCronJob(discordClient) {
     console.log('[Cron] Background notification job started.');
+
+    // Daily housekeeping: purge expired refresh tokens (also once at startup)
+    sweepExpiredRefreshTokens();
+    setInterval(sweepExpiredRefreshTokens, 24 * 60 * 60 * 1000);
 
     // Run every minute (60,000 ms) — session notification check
     setInterval(async () => {

@@ -24,6 +24,14 @@ const saveMessage = async (req, res) => {
             return res.status(400).json({ error: 'Session ID, Student ID, Role, and Content are required' });
         }
 
+        if (!['student', 'mentor', 'assistant', 'system'].includes(role)) {
+            return res.status(400).json({ error: 'Invalid message role' });
+        }
+
+        if (typeof content !== 'string' || content.length > 10000) {
+            return res.status(400).json({ error: 'Message content too long (max 10,000 characters)' });
+        }
+
         const message = await chatModel.addMessage(sessionId, studentId, role, content);
         res.json({ success: true, message });
 
