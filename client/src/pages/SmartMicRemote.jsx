@@ -146,17 +146,17 @@ export default function SmartMicRemote() {
                     <ArrowLeft size={16} /> Back
                 </button>
                 <h1 style={{ fontSize: 22, margin: 0 }}>SmartMic</h1>
-                <span style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: 13 }}>
+                <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
                     Tələbənin danışıq cavabını yaz — AI transcribe edir — qeydlərə əlavə et
                 </span>
             </div>
 
             <div style={{ marginBottom: 16 }}>
-                <label style={{ fontSize: 13, color: '#94a3b8', display: 'block', marginBottom: 6 }}>Session</label>
+                <label style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>Session</label>
                 <select
                     value={sessionId}
                     onChange={handleSessionChange}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, background: '#1e293b', color: '#e2e8f0', border: '1px solid #334155' }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: 8, background: 'var(--bg-input)', color: 'var(--text-main)', border: '1px solid var(--border-color)' }}
                 >
                     {sessions.length === 0 && <option value="">Aktiv sessiya yoxdur</option>}
                     {sessions.map((s) => (
@@ -175,9 +175,9 @@ export default function SmartMicRemote() {
                         style={{
                             padding: '12px 8px',
                             borderRadius: 10,
-                            border: selectedStudentId === st.id ? '2px solid #dc2626' : '1px solid #334155',
-                            background: selectedStudentId === st.id ? 'rgba(220,38,38,0.12)' : '#1e293b',
-                            color: '#e2e8f0',
+                            border: selectedStudentId === st.id ? '2px solid #dc2626' : '1px solid var(--border-color)',
+                            background: selectedStudentId === st.id ? 'rgba(220,38,38,0.12)' : 'var(--bg-card)',
+                            color: 'var(--text-main)',
                             cursor: isRecording ? 'not-allowed' : 'pointer',
                             display: 'flex',
                             flexDirection: 'column',
@@ -190,7 +190,7 @@ export default function SmartMicRemote() {
                     </button>
                 ))}
                 {students.length === 0 && (
-                    <p style={{ color: '#64748b', fontSize: 13, gridColumn: '1/-1' }}>Bu sessiyada tələbə yoxdur.</p>
+                    <p style={{ color: 'var(--text-secondary)', fontSize: 13, gridColumn: '1/-1' }}>Bu sessiyada tələbə yoxdur.</p>
                 )}
             </div>
 
@@ -215,10 +215,10 @@ export default function SmartMicRemote() {
                     {isRecording ? <Square size={24} /> : <Mic size={26} />}
                 </button>
                 <div>
-                    <div style={{ fontFamily: 'monospace', fontSize: 22, color: isRecording ? '#f87171' : '#94a3b8' }}>
+                    <div style={{ fontFamily: 'monospace', fontSize: 22, color: isRecording ? '#f87171' : 'var(--text-secondary)' }}>
                         {fmt(recordingTime)}
                     </div>
-                    <div style={{ fontSize: 12, color: '#64748b' }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                         {isRecording
                             ? `Yazılır: ${selected?.name || ''} — dayandırmaq üçün bas`
                             : transcribing
@@ -233,7 +233,7 @@ export default function SmartMicRemote() {
 
             {(transcript || transcribing) && (
                 <div style={{ marginBottom: 16 }}>
-                    <label style={{ fontSize: 13, color: '#94a3b8', display: 'block', marginBottom: 6 }}>
+                    <label style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
                         Transcript {selected ? `— ${selected.name}` : ''} (redaktə edə bilərsən)
                     </label>
                     <textarea
@@ -245,9 +245,9 @@ export default function SmartMicRemote() {
                             width: '100%',
                             padding: 12,
                             borderRadius: 8,
-                            background: '#0f172a',
-                            color: '#e2e8f0',
-                            border: '1px solid #334155',
+                            background: 'var(--bg-input)',
+                            color: 'var(--text-main)',
+                            border: '1px solid var(--border-color)',
                             fontFamily: 'inherit',
                             fontSize: 14,
                             resize: 'vertical',
