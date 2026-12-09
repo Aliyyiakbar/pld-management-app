@@ -62,14 +62,6 @@ api.interceptors.request.use(
         const token = accessToken; // Use internal module state
         const wasLoggedIn = localStorage.getItem('wasLoggedIn') === 'true';
 
-        const isAdmin = sessionStorage.getItem('adminAuth') === 'true';
-        const adminPass = import.meta.env.VITE_ADMIN_PASSWORD;
-
-        if (isAdmin && adminPass) {
-            config.headers['x-admin-password'] = adminPass;
-        }
-
-
         // Proactive Refresh: 
         // 1. If token is missing but user was previously logged in (Optimistic UI case)
         // 2. OR if token exists but is expiring soon
@@ -124,6 +116,7 @@ api.interceptors.response.use(
 // Auth API
 export const registerUser = (userData) => api.post('/api/auth/register', userData);
 export const loginUser = (credentials) => api.post('/api/auth/login', credentials);
+export const adminLogin = (username, password) => api.post('/api/auth/admin-login', { username, password });
 
 /**
  * Unified Refresh Token Logic

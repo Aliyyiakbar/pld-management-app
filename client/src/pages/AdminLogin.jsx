@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { Shield, ArrowLeft } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import { adminLogin, setAccessToken } from '../api';
 
 const AdminLogin = () => {
     const navigate = useNavigate();
@@ -14,16 +15,17 @@ const AdminLogin = () => {
         return <Navigate to="/admin" replace />;
     }
 
-    const handleLogin = (e) => {
+    const handleLogin = async (e) => {
         e.preventDefault();
-        const correctPassword = import.meta.env.VITE_ADMIN_PASSWORD;
-        if (correctPassword && loginData.username === 'admin' && loginData.password === correctPassword) {
+        try {
+            const data = await adminLogin(loginData.username, loginData.password);
+            setAccessToken(data.accessToken);
             sessionStorage.setItem('adminAuth', 'true');
             setError('');
             toast.success('Admin login successful');
             navigate('/admin');
-        } else {
-            setError('Invalid Admin Credentials');
+        } catch (err) {
+            setError(err.response?.data?.error || 'Invalid Admin Credentials');
         }
     };
 

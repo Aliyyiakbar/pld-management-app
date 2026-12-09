@@ -192,6 +192,35 @@ exports.register = async (req, res) => {
     }
 };
 
+// Server-verified admin login. The admin password is a server-only secret
+// (ADMIN_PASSWORD) — it must never ship in the client bundle.
+exports.adminLogin = async (req, res) => {
+    try {
+        const { username, password } = req.body || {};
+        const validAdminPass = process.env.ADMIN_PASSWORD;
+        if (!validAdminPass) {
+            return res.status(503).json({ error: 'Admin login is not configured on this server' });
+        }
+
+        const crypto = require('crypto');
+        const a = Buffer.from(String(password || ''));
+        const b = Buffer.from(String(validAdminPass));
+        const match = username === 'admin' && a.length === b.length && crypto.timingSafeEqual(a, b);
+        if (!match) {
+            return res.status(401).json({ error: 'Invalid admin credentials' });
+        }
+
+        const accessToken = jwt.sign(
+            { id: 'admin-user', username: 'admin', role: 'admin' },
+            getJwtSecret(),
+            { expiresIn: '8h' }
+        );
+        res.json({ accessToken, user: { id: 'admin-user', username: 'admin', role: 'admin' } });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+};
+
 exports.login = async (req, res) => {
     try {
         const { username, password } = req.body;

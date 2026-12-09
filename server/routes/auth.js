@@ -82,6 +82,7 @@ router.post('/register', credentialLimiter, authController.register);
  *         description: Login successful, returns token
  */
 router.post('/login', credentialLimiter, authController.login);
+router.post('/admin-login', credentialLimiter, authController.adminLogin);
 
 /**
  * @swagger
