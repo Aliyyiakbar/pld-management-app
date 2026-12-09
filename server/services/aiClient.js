@@ -1,0 +1,163 @@
+// server/services/aiClient.js
+//
+// Unified AI client with provider fallback chain:
+//   1. OpenRouter: OPENROUTER_MODEL, then OPENROUTER_FALLBACK_MODELS (comma-separated)
+//   2. Google Gemini: GEMINI_MODEL, then GEMINI_FALLBACK_MODELS (comma-separated)
+//
+// HARD RULE: if every provider/model fails, askAI THROWS.
+// It NEVER returns fake/placeholder text.
+
+const DEFAULT_OPENROUTER_MODEL = 'nvidia/nemotron-3-nano-30b-a3b:free';
+const DEFAULT_GEMINI_MODEL = 'gemini-2.0-flash';
+
+function listEnv(value) {
+    return (value || '')
+        .split(',')
+        .map((entry) => entry.trim())
+        .filter(Boolean);
+}
+
+function openRouterModels() {
+    const models = [];
+    const primary = (process.env.OPENROUTER_MODEL || '').trim() || DEFAULT_OPENROUTER_MODEL;
+    models.push(primary);
+    for (const fallback of listEnv(process.env.OPENROUTER_FALLBACK_MODELS)) {
+        if (!models.includes(fallback)) models.push(fallback);
+    }
+    return models;
+}
+
+function geminiModels() {
+    const models = [];
+    const primary = (process.env.GEMINI_MODEL || '').trim() || DEFAULT_GEMINI_MODEL;
+    models.push(primary);
+    for (const fallback of listEnv(process.env.GEMINI_FALLBACK_MODELS)) {
+        if (!models.includes(fallback)) models.push(fallback);
+    }
+    return models;
+}
+
+function buildMessages(prompt, systemPrompt) {
+    const messages = [];
+    if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
+    messages.push({ role: 'user', content: prompt });
+    return messages;
+}
+
+function extractOpenRouterContent(payload) {
+    const content = payload?.choices?.[0]?.message?.content;
+    if (typeof content === 'string' && content.trim()) return content;
+    return null;
+}
+
+async function callOpenRouterModel(model, prompt, systemPrompt, fetchImpl) {
+    const apiKey = process.env.OPENROUTER_API_KEY;
+    if (!apiKey) throw new Error('OPENROUTER_API_KEY not configured');
+
+    const response = await fetchImpl('https://openrouter.ai/api/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${apiKey}`
+        },
+        body: JSON.stringify({
+            model,
+            messages: buildMessages(prompt, systemPrompt)
+        })
+    });
+
+    if (!response.ok) {
+        const body = await response.text().catch(() => '');
+        throw new Error(`OpenRouter ${model} failed with HTTP ${response.status}: ${body.slice(0, 200)}`);
+    }
+
+    const payload = await response.json();
+    const content = extractOpenRouterContent(payload);
+    if (!content) {
+        throw new Error(`OpenRouter ${model} returned empty/invalid payload`);
+    }
+    return content;
+}
+
+async function callGeminiModel(model, prompt, systemPrompt, fetchImpl) {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new Error('GEMINI_API_KEY not configured');
+
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const body = {
+        contents: [
+            {
+                role: 'user',
+                parts: [{ text: systemPrompt ? `${systemPrompt}\n\n${prompt}` : prompt }]
+            }
+        ]
+    };
+    if (systemPrompt) {
+        body.systemInstruction = { parts: [{ text: systemPrompt }] };
+        body.contents = [{ role: 'user', parts: [{ text: prompt }] }];
+    }
+
+    const response = await fetchImpl(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+
+    if (!response.ok) {
+        const text = await response.text().catch(() => '');
+        throw new Error(`Gemini ${model} failed with HTTP ${response.status}: ${text.slice(0, 200)}`);
+    }
+
+    const payload = await response.json();
+    const parts = payload?.candidates?.[0]?.content?.parts;
+    const text = Array.isArray(parts) ? parts.map((part) => part.text || '').join('') : '';
+    if (!text.trim()) {
+        throw new Error(`Gemini ${model} returned empty/invalid payload`);
+    }
+    return text;
+}
+
+function isRetryableFailure(error) {
+    // Every provider/model error triggers the next fallback step — network
+    // errors, timeouts, 429, 5xx, and empty/invalid payloads alike.
+    return error instanceof Error;
+}
+
+/**
+ * Ask the AI. Tries OpenRouter primary + fallbacks first, then Gemini
+ * primary + fallbacks. Throws if everything fails. Never returns fake text.
+ */
+async function askAI(prompt, systemPrompt = '', options = {}) {
+    const fetchImpl = options.fetchImpl || globalThis.fetch;
+    if (!fetchImpl) throw new Error('No fetch implementation available');
+
+    const errors = [];
+
+    for (const model of openRouterModels()) {
+        try {
+            return await callOpenRouterModel(model, prompt, systemPrompt, fetchImpl);
+        } catch (error) {
+            if (!isRetryableFailure(error)) throw error;
+            errors.push(`openrouter/${model}: ${error.message}`);
+            console.error(`[aiClient] OpenRouter model ${model} failed:`, error.message);
+        }
+    }
+
+    for (const model of geminiModels()) {
+        try {
+            return await callGeminiModel(model, prompt, systemPrompt, fetchImpl);
+        } catch (error) {
+            if (!isRetryableFailure(error)) throw error;
+            errors.push(`gemini/${model}: ${error.message}`);
+            console.error(`[aiClient] Gemini model ${model} failed:`, error.message);
+        }
+    }
+
+    throw new Error(`AI request failed on all providers: ${errors.join(' | ')}`);
+}
+
+module.exports = {
+    askAI,
+    openRouterModels,
+    geminiModels
+};

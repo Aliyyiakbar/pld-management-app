@@ -32,6 +32,14 @@ export const setAccessToken = (token) => {
     }
 };
 
+/**
+ * Build explicit Authorization headers for callers that bypass the axios
+ * instance defaults (e.g. admin user-management endpoints).
+ */
+export const getAuthHeaders = () => {
+    return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+};
+
 const processQueue = (error, token = null) => {
     failedQueue.forEach(prom => {
         if (error) {
@@ -227,8 +235,8 @@ export const getLeaderboard = (major = null) => {
 };
 
 // Admin API
-export const getAdminUsers = () => api.get('/api/users/admin');
-export const deleteUserAccount = (id) => api.delete(`/api/users/admin/${id}`);
+export const getAdminUsers = () => api.get('/api/users/admin', { headers: getAuthHeaders() });
+export const deleteUserAccount = (id) => api.delete(`/api/users/admin/${id}`, { headers: getAuthHeaders() });
 
 // Majors API
 export const getMajors = () => api.get('/api/majors');

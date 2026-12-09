@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const express = require('express');
+const cors = require('cors');
 
 const adminRoutePath = path.join(__dirname, '..', 'routes', 'admin.js');
 const adminControllerPath = path.join(__dirname, '..', 'controllers', 'adminController.js');

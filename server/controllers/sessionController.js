@@ -1,6 +1,7 @@
 const userModel = require('../models/userModel');
 const sessionModel = require('../models/sessionModel');
 const { EmbedBuilder, AttachmentBuilder } = require('discord.js');
+const { buildPlainTextReport, buildPlainTextAbsence } = require('../utils/reportText');
 
 exports.createSession = async (req, res) => {
     try {
@@ -334,6 +335,12 @@ exports.sendFeedback = async (req, res) => {
         }
 
         const result = await sendDiscordDM(req.discordClient, student.discord, { 
+            content: buildPlainTextReport({
+                mentorName: req.user.username,
+                studentName: student.name,
+                grade: student.grade,
+                result: student.result
+            }),
             embeds: [embed],
             files: files.length > 0 ? files : undefined
         });
@@ -412,6 +419,11 @@ exports.sendAllFeedback = async (req, res) => {
                         .setTimestamp();
 
                     const result = await sendDiscordDM(req.discordClient, student.discord, { 
+                        content: buildPlainTextAbsence({
+                            mentorName: req.user.username,
+                            studentName: student.name,
+                            groupName: session.groupName
+                        }),
                         embeds: [absentEmbed],
                         files: files.length > 0 ? files : undefined
                     });
@@ -450,6 +462,12 @@ exports.sendAllFeedback = async (req, res) => {
                 }
 
                 const result = await sendDiscordDM(req.discordClient, student.discord, { 
+                    content: buildPlainTextReport({
+                        mentorName: req.user.username,
+                        studentName: student.name,
+                        grade: student.grade,
+                        result: student.result
+                    }),
                     embeds: [feedbackEmbed],
                     files: files.length > 0 ? files : undefined
                 });

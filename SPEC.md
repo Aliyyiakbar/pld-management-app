@@ -14,13 +14,13 @@ The **PLD Management App** is a comprehensive platform designed to facilitate an
 - **Utilities**: Axios, jwt-decode, jspdf, mammoth
 
 ### Backend
-- **Runtime**: Node.js
+- **Runtime**: Node.js 20 (Docker image on Render)
 - **Framework**: Express.js
 - **Authentication**: JWT (Access & Refresh Tokens) with `cookie-parser`
 - **Database**: 
     - **Primary**: Supabase (PostgreSQL)
     - **Lightweight/Local**: lowdb (`models.json`)
-- **AI Integration**: Google Generative AI (`@google/generative-ai`) and OpenRouter
+- **AI Integration**: Unified AI client (`server/services/aiClient.js`) — OpenRouter is the PRIMARY provider (`OPENROUTER_MODEL` + comma-separated `OPENROUTER_FALLBACK_MODELS`), Google Gemini is the FALLBACK provider (`GEMINI_MODEL` + comma-separated `GEMINI_FALLBACK_MODELS`). If every provider/model fails, the server throws a clear error and NEVER returns placeholder text.
 
 ### Integrations
 - **Discord**: Discord.js for notifications and user identification.
@@ -67,6 +67,7 @@ The **PLD Management App** is a comprehensive platform designed to facilitate an
 
 ### Discord Synchronization
 - Linked Discord accounts for identity verification and notifications.
+- Report DMs always include a complete plain-text version of the report alongside the rich embed, so students see the full feedback even when embeds fail to render. If AI feedback generation fails, the server surfaces an error and never saves or sends placeholder text (see `server/utils/reportText.js`).
 
 ---
 
@@ -90,7 +91,7 @@ The **PLD Management App** is a comprehensive platform designed to facilitate an
 - **`/api/students`**: CRUD operations for student management.
 - **`/api/sessions`**: Logic for running and recording PLD sessions.
 - **`/api/questions`**: Question bank management.
-- **`/api/ai`**: Interface for Google AI and OpenRouter services.
+- **`/api/ai`**: Interface for AI services (OpenRouter primary, Gemini fallback chain).
 - **`/api/announcements`**: System-wide notifications.
 - **`/api/majors`**: Major declaration and management.
 - **`/api/admin`**: Administrative controls and user roles.

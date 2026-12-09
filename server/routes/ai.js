@@ -1,11 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { OpenRouter } = require('@openrouter/sdk');
 const authMiddleware = require('../utils/authMiddleware');
-
-const openrouter = new OpenRouter({
-    apiKey: process.env.OPENROUTER_API_KEY || ''
-});
+const { askAI: askAIWithFallback } = require('../services/aiClient');
+const { assertValidReportText } = require('../utils/reportText');
 
 // --- AI Prompts ---
 
@@ -104,26 +101,10 @@ Explain concepts simply, give examples, and ask 1-2 check questions.
 Do NOT grade the student. Do NOT act as a mentor.
 `;
 
-// Helper for OpenRouter Chat
+// Delegates to services/aiClient: OpenRouter primary + fallbacks, then
+// Gemini primary + fallbacks. Throws when everything fails — never fake text.
 const askAI = async (prompt, systemPrompt = '') => {
-    if (!process.env.OPENROUTER_API_KEY) return 'AI not configured.';
-    
-    try {
-        const messages = [];
-        if (systemPrompt) messages.push({ role: 'system', content: systemPrompt });
-        messages.push({ role: 'user', content: prompt });
-
-        const completion = await openrouter.chat.send({
-            chatGenerationParams: {
-                model: process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3-nano-30b-a3b:free',
-                messages
-            }
-        });
-        return completion.choices?.[0]?.message?.content || completion.message?.content || '';
-    } catch (err) {
-        console.error('[AI] OpenRouter Error:', err.message);
-        throw err;
-    }
+    return askAIWithFallback(prompt, systemPrompt);
 };
 
 async function evaluateCode(language, code, tutorMode = false, expectedOutput = null, realOutput = null) {
@@ -566,10 +547,11 @@ router.post('/generate-feedback', async (req, res) => {
         const { studentName, projectName, mentorNotes } = req.body;
         const prompt = `Student: ${studentName}\nProject: ${projectName}\nNotes: ${mentorNotes}`;
         
-        const feedback = await askAI(prompt, BASE_FEEDBACK_PROMPT);
+        const feedback = assertValidReportText(await askAI(prompt, BASE_FEEDBACK_PROMPT));
         res.json({ feedback });
     } catch (err) {
-        res.status(500).json({ error: 'Feedback failed' });
+        console.error('[AI] generate-feedback failed:', err.message);
+        res.status(500).json({ error: 'Feedback generation failed' });
     }
 });
 
