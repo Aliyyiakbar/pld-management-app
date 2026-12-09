@@ -27,6 +27,7 @@ function demoSeed() {
                 discordId: 'demo.student',
                 password: hash,
                 role: 'student',
+                major: 'CS',
                 firstName: 'Demo',
                 lastName: 'Student',
                 createdAt: now,
