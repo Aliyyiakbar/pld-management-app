@@ -94,3 +94,30 @@ create index if not exists idx_sessions_mentor on sessions("mentorId");
 create index if not exists idx_students_mentor on students("mentorId");
 create index if not exists idx_refresh_tokens_token on refresh_tokens(token);
 create index if not exists idx_refresh_tokens_user on refresh_tokens("userId");
+
+-- Announcements (system-wide or targeted notices)
+create table if not exists announcements (
+  id uuid primary key default uuid_generate_v4(),
+  mentor_id uuid,
+  mentor_name text,
+  title text not null,
+  message text not null,
+  target text default 'all',
+  "createdAt" timestamptz default now()
+);
+
+create table if not exists announcement_recipients (
+  id uuid primary key default uuid_generate_v4(),
+  announcement_id uuid references announcements(id) on delete cascade,
+  student_discord text,
+  student_name text
+);
+
+create index if not exists idx_announcement_recipients_discord on announcement_recipients(student_discord);
+
+-- Majors lookup table
+create table if not exists majors (
+  id uuid primary key default uuid_generate_v4(),
+  name text unique not null,
+  "createdAt" timestamptz default now()
+);
