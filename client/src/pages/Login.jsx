@@ -4,7 +4,6 @@ import { useAuth } from '../hooks/useAuth';
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { loginUser, requestPasswordReset, resetPassword } from "../api";
 import { Eye, EyeOff } from "lucide-react";
-import logo from "../assets/logo.png";
 
 export default function Login() {
   const [mode, setMode] = useState("login"); // login | request-reset | perform-reset
@@ -109,11 +108,9 @@ export default function Login() {
       }}
     >
       <div className="card" style={{ width: "400px" }}>
-        <img
-          src={logo}
-          alt="Logo"
-          style={{ height: "100px", marginBottom: "0rem" }}
-        />
+        <div style={{ fontSize: "2rem", fontWeight: 800, color: "var(--color-primary)", marginBottom: "0.5rem", letterSpacing: "-0.5px" }}>
+          ⚡ PLD Manager
+        </div>
         {mode === "login" && (
           <form onSubmit={handleLogin}>
             <h2

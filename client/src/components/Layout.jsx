@@ -2,8 +2,7 @@ import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../hooks/useAuth';
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Sun, Moon, LogOut, User, Menu, X } from 'lucide-react';
-import logo from '../assets/logo.png';
+import { Sun, Moon, LogOut, User, Menu, X, Sparkles } from 'lucide-react';
 import Sidebar from './Sidebar';
 import './Layout.css';
 
@@ -59,8 +58,8 @@ export default function Layout({ children }) {
               to={user ? (user.role === 'student' ? '/student-dashboard' : '/') : '/login'}
               className="logo-link"
             >
-              <img src={logo} alt="Logo" className="logo-img" />
-              <span className="navbar-logo-text">JACKPTO</span>
+              <Sparkles size={26} className="logo-icon" />
+              <span className="navbar-logo-text">PLD Manager</span>
             </Link>
           </div>
 
