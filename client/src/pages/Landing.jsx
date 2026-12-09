@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
     Users, Code2, Bot, Trophy, CalendarDays, MessageSquare,
-    ArrowRight, Sparkles, Shield, Zap
+    ArrowRight, Sparkles, Shield, Zap, Mic
 } from 'lucide-react';
 import './Landing.css';
 
@@ -35,6 +35,11 @@ const features = [
         icon: CalendarDays,
         title: 'Smart Scheduling',
         description: 'Weekly PLD preferences, calendar view and automatic Friday resets — the schedule manages itself.'
+    },
+    {
+        icon: Mic,
+        title: 'SmartMic Transcription',
+        description: 'Mentors pace the room with a phone: record a student\'s spoken answer, AI transcribes it in seconds — Azerbaijani, English, Russian or Turkish — and files it into their session notes.'
     }
 ];
 
