@@ -46,6 +46,30 @@ function demoSeed() {
                 ],
                 createdAt: now,
             },
+            {
+                id: 'demo-qs-2',
+                mentorId: 'demo-mentor-1',
+                topic: 'Two Pointers',
+                major: 'CS',
+                questions: [
+                    { id: 'demo-q-4', text: 'Pair with target sum in a sorted array' },
+                    { id: 'demo-q-5', text: 'Remove duplicates from a sorted array in place' },
+                    { id: 'demo-q-6', text: 'Container with most water — explain the greedy choice' },
+                ],
+                createdAt: now,
+            },
+            {
+                id: 'demo-qs-3',
+                mentorId: 'demo-mentor-1',
+                topic: 'Graph traversal',
+                major: 'CS',
+                questions: [
+                    { id: 'demo-q-7', text: 'BFS shortest path in an unweighted grid' },
+                    { id: 'demo-q-8', text: 'Detect a cycle in a directed graph' },
+                    { id: 'demo-q-9', text: 'Number of islands — iterative DFS without recursion' },
+                ],
+                createdAt: now,
+            },
         ],
         sessions: [
             {
