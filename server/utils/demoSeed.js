@@ -56,7 +56,7 @@ function demoSeed() {
                 status: 'completed',
                 createdAt: new Date(Date.now() - 21 * 86400000).toISOString(),
                 students: [
-                    { id: 'ds1-a', discord: 'aysel.demo', name: 'Aysel Karimova', grade: 4, result: 'pass' },
+                    { id: 'demo-student-1', discord: 'demo.student', name: 'Demo Student', grade: 4, result: 'pass' },
                     { id: 'ds1-b', discord: 'tural.demo', name: 'Tural Mammadov', grade: 3, result: 'pass' },
                     { id: 'ds1-c', discord: 'leyla.demo', name: 'Leyla Huseynova', grade: 4, result: 'pass' },
                 ],
@@ -70,7 +70,7 @@ function demoSeed() {
                 status: 'completed',
                 createdAt: new Date(Date.now() - 14 * 86400000).toISOString(),
                 students: [
-                    { id: 'ds2-a', discord: 'aysel.demo', name: 'Aysel Karimova', grade: 5, result: 'pass' },
+                    { id: 'demo-student-1', discord: 'demo.student', name: 'Demo Student', grade: 5, result: 'pass' },
                     { id: 'ds2-b', discord: 'tural.demo', name: 'Tural Mammadov', grade: 3, result: 'pass' },
                     { id: 'ds2-c', discord: 'leyla.demo', name: 'Leyla Huseynova', grade: 5, result: 'pass' },
                 ],
@@ -84,7 +84,7 @@ function demoSeed() {
                 status: 'completed',
                 createdAt: new Date(Date.now() - 7 * 86400000).toISOString(),
                 students: [
-                    { id: 'ds3-a', discord: 'aysel.demo', name: 'Aysel Karimova', grade: 4, result: 'pass' },
+                    { id: 'demo-student-1', discord: 'demo.student', name: 'Demo Student', grade: 4, result: 'pass' },
                     { id: 'ds3-b', discord: 'tural.demo', name: 'Tural Mammadov', grade: 4, result: 'pass' },
                     { id: 'ds3-c', discord: 'leyla.demo', name: 'Leyla Huseynova', grade: 5, result: 'pass' },
                     { id: 'ds3-d', discord: 'rauf.demo', name: 'Rauf Aliyev', grade: 2, result: 'fail' },
@@ -107,6 +107,7 @@ function demoSeed() {
             },
         ],
         students: [
+            { id: 'roster-0', mentorId: 'demo-mentor-1', name: 'Demo Student', discord: 'demo.student', major: 'CS', grade: 4, notes: 'The demo account — log in as student to see this view', createdAt: now },
             { id: 'roster-1', mentorId: 'demo-mentor-1', name: 'Aysel Karimova', discord: 'aysel.demo', major: 'CS', grade: 4, notes: 'Strong in graphs', createdAt: now },
             { id: 'roster-2', mentorId: 'demo-mentor-1', name: 'Tural Mammadov', discord: 'tural.demo', major: 'CS', grade: 3, notes: 'Needs practice with DP', createdAt: now },
             { id: 'roster-3', mentorId: 'demo-mentor-1', name: 'Leyla Huseynova', discord: 'leyla.demo', major: 'CS', grade: 5, notes: 'Consistent top performer', createdAt: now },
