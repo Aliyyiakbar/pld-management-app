@@ -641,7 +641,10 @@ exports.updateWorkshopCode = async (req, res) => {
         if (!session) return res.status(404).json({ error: 'Session not found' });
 
         const isMentor = req.user.role === 'mentor' && (session.mentorId === req.user.id || session.mentor_id === req.user.id);
-        const student = session.students?.find(s => s.discord === req.user.discordId || s.discord === req.user.username);
+        // Discord usernames are matched case-insensitively everywhere else in the app
+        const discordLower = (req.user.discordId || '').toLowerCase();
+        const usernameLower = (req.user.username || '').toLowerCase();
+        const student = session.students?.find(s => (s.discord || '').toLowerCase() === discordLower || (s.discord || '').toLowerCase() === usernameLower);
         const hasPermission = student?.hasWorkshopPermission === true;
 
         if (!isMentor && !hasPermission) {
