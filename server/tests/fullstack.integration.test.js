@@ -190,3 +190,110 @@ test('fullstack: student sees own data but not other students private fields', a
         assert.ok(tural.name, 'other student name remains visible');
     }
 });
+
+test('fullstack: login with bcrypt-hashed user, wrong password rejected', async () => {
+    const bcrypt = require('bcryptjs');
+    const hash = bcrypt.hashSync('correct-horse-9', 10);
+    inmem.store.users.push({
+        id: 'u-login-1',
+        username: 'loginuser',
+        discordId: 'login#0001',
+        password: hash,
+        role: 'mentor',
+        major: 'CS',
+        firstName: 'Login',
+        lastName: 'User',
+    });
+
+    const bad = await api('POST', '/api/auth/login', { body: { username: 'loginuser', password: 'wrong-password' } });
+    assert.strictEqual(bad.status, 401);
+
+    const good = await api('POST', '/api/auth/login', { body: { username: 'loginuser', password: 'correct-horse-9' } });
+    assert.strictEqual(good.status, 200);
+    assert.ok(good.data.accessToken, 'access token returned');
+    assert.ok(!JSON.stringify(good.data).includes(hash), 'password hash must not leak');
+});
+
+test('fullstack: login response never contains password hash for any user', async () => {
+    const bcrypt = require('bcryptjs');
+    const hash = bcrypt.hashSync('pw-12345678', 10);
+    inmem.store.users.push({
+        id: 'u-login-2', username: 'leakcheck', discordId: 'leak#0001',
+        password: hash, role: 'student', firstName: 'Leak', lastName: 'Check',
+    });
+    const r = await api('POST', '/api/auth/login', { body: { username: 'leakcheck', password: 'pw-12345678' } });
+    if (r.status === 200) {
+        assert.ok(!JSON.stringify(r.data).includes('$2'), 'bcrypt hash must never appear in login response');
+    }
+});
+
+test('fullstack: unknown user login returns 401 not 500', async () => {
+    const r = await api('POST', '/api/auth/login', { body: { username: 'ghost-user-xyz', password: 'whatever123' } });
+    assert.strictEqual(r.status, 401);
+});
+
+test('fullstack: question set CRUD — create, update own, cannot touch others', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    // create
+    const create = await api('POST', '/api/questions', {
+        token: mentorToken,
+        body: { topic: 'Graphs', major: 'CS', questions: ['BFS implementation', 'Dijkstra'] },
+    });
+    assert.strictEqual(create.status, 200, JSON.stringify(create.data));
+    const qid = create.data.id;
+    assert.ok(qid);
+
+    // update own
+    const upd = await api('PUT', `/api/questions/${qid}`, {
+        token: mentorToken,
+        body: { topic: 'Graphs Advanced' },
+    });
+    assert.strictEqual(upd.status, 200);
+
+    // other mentor cannot update
+    const otherToken = jwt.sign(
+        { id: 'u-mentor-2', discordId: 'other#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    inmem.store.users.push({
+        id: 'u-mentor-2', discordId: 'other#0001', password: 'x', role: 'mentor',
+    });
+    const updOther = await api('PUT', `/api/questions/${qid}`, {
+        token: otherToken,
+        body: { topic: 'Hijacked' },
+    });
+    assert.ok([403, 404].includes(updOther.status), `expected 403/404, got ${updOther.status}`);
+
+    // delete own
+    const del = await api('DELETE', `/api/questions/${qid}`, { token: mentorToken });
+    assert.ok([200, 204].includes(del.status));
+});
+
+test('fullstack: student can join an active session and appears in students list', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const create = await api('POST', '/api/sessions', {
+        token: mentorToken,
+        body: { groupName: 'Join Test Group', major: 'CS', topicIds: ['q-1'] },
+    });
+    assert.strictEqual(create.status, 200);
+    const sid = create.data.id;
+
+    const studentToken = jwt.sign(
+        { id: 'st-1', discordId: 'aysel#1111', role: 'student' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const join = await api('POST', `/api/sessions/${sid}/join`, { token: studentToken });
+    assert.ok([200, 201].includes(join.status), `join failed: ${join.status} ${JSON.stringify(join.data)}`);
+
+    const detail = await api('GET', `/api/sessions/${sid}`, { token: mentorToken });
+    const students = detail.data.students || [];
+    assert.ok(students.some(s => (s.discord || '').toLowerCase() === 'aysel#1111'), 'student in session');
+});

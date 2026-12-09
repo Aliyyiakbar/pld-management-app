@@ -35,4 +35,9 @@ RUN dotnet tool install -g dotnet-script
 
 EXPOSE 5000
 
+# Container healthcheck: orchestrators (Render, Docker Compose) restart
+# the container if the process hangs without crashing.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD curl -fsS http://localhost:5000/api/health || exit 1
+
 CMD ["npm", "start"]
