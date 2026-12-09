@@ -96,7 +96,11 @@ export default function StudentDashboard() {
 
     // Computed stats
     const mySessions = sessions.filter(s => getMyData(s));
-    const attendedCount = mySessions.filter(s => getMyData(s)?.status === 'present').length;
+    const attendedCount = mySessions.filter(s => {
+        const d = getMyData(s);
+        return d && (d.status === 'present' || (!d.status && d.grade));
+    }).length;
+    const absenceCount = mySessions.filter(s => getMyData(s)?.status === 'absent').length;
     const gradesArr = mySessions.map(s => getMyData(s)?.grade).filter(g => g && g > 0);
     const avgGrade = gradesArr.length > 0 ? (gradesArr.reduce((a, b) => a + b, 0) / gradesArr.length).toFixed(1) : '—';
     const topicsCovered = [...new Set(mySessions.map(s => s.topicName).filter(Boolean))];
@@ -185,6 +189,15 @@ export default function StudentDashboard() {
                     <div className="stat-info">
                         <h3>{topicsCovered.length}</h3>
                         <p>Topics Covered</p>
+                    </div>
+                </div>
+                <div className="student-stat-card">
+                    <div className="stat-icon-wrap" style={{ background: absenceCount > 1 ? 'rgba(211,47,47,0.15)' : absenceCount === 1 ? 'rgba(230,126,34,0.15)' : 'rgba(76,175,80,0.15)' }}>
+                        <CheckCircle size={24} color={absenceCount > 1 ? '#d32f2f' : absenceCount === 1 ? '#e67e22' : '#4CAF50'} />
+                    </div>
+                    <div className="stat-info">
+                        <h3>{absenceCount === 0 ? '1/1' : absenceCount === 1 ? '0/1' : '0/1'}</h3>
+                        <p>{absenceCount === 0 ? 'PTO available' : absenceCount === 1 ? 'PTO used' : `PTO exhausted (${absenceCount} absences)`}</p>
                     </div>
                 </div>
             </div>
