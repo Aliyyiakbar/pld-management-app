@@ -451,13 +451,13 @@
 
 /* Performance Overview Card */
 .performance-card {
-    background: linear-gradient(135deg, #0d9488 0%, #14b8a6 50%, #5eead4 100%);
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     border-radius: 20px;
     padding: 1.5rem;
-    border: none;
+    border: 1px solid rgba(255, 255, 255, 0.06);
     position: relative;
     overflow: hidden;
-    box-shadow: 0 4px 20px rgba(13, 148, 136, 0.25);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
 }
 
 .performance-card::before {
@@ -482,7 +482,7 @@
 .performance-title {
     font-size: 1.1rem;
     font-weight: 600;
-    color: #1a2332;
+    color: #f1f5f9;
     margin: 0;
 }
 
@@ -491,7 +491,7 @@
     align-items: center;
     gap: 0.4rem;
     font-size: 0.8rem;
-    color: rgba(0, 0, 0, 0.5);
+    color: rgba(255, 255, 255, 0.65);
 }
 
 .legend-dot {
@@ -514,7 +514,7 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    color: rgba(0, 0, 0, 0.4);
+    color: rgba(255, 255, 255, 0.5);
     font-size: 0.7rem;
 }
 
@@ -526,7 +526,7 @@
 .x-axis-labels {
     display: flex;
     justify-content: space-between;
-    color: rgba(0, 0, 0, 0.4);
+    color: rgba(255, 255, 255, 0.5);
     font-size: 0.7rem;
     margin-top: 0.5rem;
     padding-left: 10px;
@@ -554,7 +554,7 @@
 
 /* Ongoing Session Card */
 .ongoing-session-card {
-    background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
+    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
     border-radius: 20px;
     padding: 1.5rem;
     border: 1px solid rgba(255, 255, 255, 0.05);
