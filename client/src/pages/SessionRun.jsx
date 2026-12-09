@@ -269,7 +269,17 @@ export default function SessionRun() {
     };
 
     const handleFinishSession = async () => {
-        const isConfirmed = await confirm("Are you sure you want to finish this session? This will mark it as completed.");
+        const present = (session?.students || []).filter((s) => s.status !== 'absent');
+        const missingFeedback = present.filter((s) => !(s.result || results[s.id]));
+        const missingGrade = present.filter((s) => !s.grade);
+        let warning = '';
+        if (missingFeedback.length > 0 || missingGrade.length > 0) {
+            const parts = [];
+            if (missingFeedback.length > 0) parts.push(`${missingFeedback.length} student(s) have NO feedback (${missingFeedback.map((s) => s.name).join(', ')})`);
+            if (missingGrade.length > 0) parts.push(`${missingGrade.length} student(s) have NO grade`);
+            warning = '\n\n⚠️ ' + parts.join('\n⚠️ ') + '\n\nFinishing now means they may receive nothing.';
+        }
+        const isConfirmed = await confirm("Are you sure you want to finish this session? This will mark it as completed." + warning);
         if (!isConfirmed) return;
         try {
             await endSession(session.id);
