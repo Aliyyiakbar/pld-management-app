@@ -38,3 +38,16 @@ cd client && npm run build                 # 0 errors required
 
 - `SPEC.md` — architecture and feature specification
 - `HANDOFF.md` — security/reliability fix log
+
+
+## Deployment notes
+
+- Set `ADMIN_PASSWORD` on the server for the admin panel (`/admin-login`). The
+  password is verified server-side and never ships in the client bundle. Any
+  password previously used with `VITE_ADMIN_PASSWORD` must be considered
+  compromised (it was visible in the public JS bundle) and rotated.
+- `client/vercel.json` rewrites `/api/*` to the upstream backend
+  (`pld-backend-dfcx.onrender.com`). Update the destination to your own Render
+  backend URL when deploying a fork.
+- Server env vars: see `server/.env.example` (includes OpenRouter/Gemini AI
+  fallback chain configuration).
