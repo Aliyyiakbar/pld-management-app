@@ -121,3 +121,16 @@ create table if not exists majors (
   name text unique not null,
   "createdAt" timestamptz default now()
 );
+
+
+-- =====================================================================
+-- Schema alignment migrations round 2 (idempotent) — columns the code
+-- writes/reads still missing after the first migration block above.
+-- =====================================================================
+
+-- roster rows carry assessment fields written from the Students page
+alter table students add column if not exists notes text default '';
+alter table students add column if not exists grade integer;
+
+-- session rows are touched on updates
+alter table sessions add column if not exists "updatedAt" timestamptz default now();
