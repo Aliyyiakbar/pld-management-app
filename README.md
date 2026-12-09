@@ -2,6 +2,20 @@
 
 Platform for running Peer Learning Days: mentors run live small-group sessions, grade students, generate AI feedback and host collaborative coding workshops; students practice with an AI tutor, climb the leaderboard and get Discord notifications.
 
+## Quick Demo (zero setup)
+
+Run the full app locally without Supabase or any credentials:
+
+```bash
+cd server
+PLD_DEMO_MODE=1 npm start          # Linux/macOS
+set PLD_DEMO_MODE=1 && npm start   # Windows cmd
+```
+
+Then point the client at it and log in with **`mentor` / `demo12345`** (or `student` / `demo12345`).
+Demo mode uses an in-memory database seeded with a sample mentor, student,
+question set and active session — everything resets on restart.
+
 ## Stack
 
 - **Frontend** (`client/`) — React 19 + Vite + Tailwind, deployed on Vercel
