@@ -20,6 +20,17 @@ assertJwtSecretOrThrow();
 
 const app = express();
 app.set('trust proxy', true); // Trust proxies (Railway/Render) for secure cookies
+
+// Process-level resilience: a single unhandled rejection or sync throw inside
+// a library must never take the whole API down silently.
+process.on('unhandledRejection', (reason) => {
+    console.error('[FATAL-ISH] Unhandled promise rejection:', reason);
+});
+process.on('uncaughtException', (err) => {
+    console.error('[FATAL] Uncaught exception:', err);
+    // Give the log a moment to flush, then exit — the platform restarts us.
+    setTimeout(() => process.exit(1), 300);
+});
 const PORT = process.env.PORT || 5000;
 
 // Baseline security headers on every response
