@@ -35,6 +35,21 @@ exports.createSession = async (req, res) => {
     }
 };
 
+// Strip performance data (grades, notes, feedback, submissions) of all students
+// except the requesting one. Names/discords stay — teammates see each other live.
+function stripOtherStudentsData(session, ownDiscordLower) {
+    if (!session || !Array.isArray(session.students)) return session;
+    return {
+        ...session,
+        students: session.students.map(s => {
+            const isSelf = (s.discord || '').toLowerCase() === ownDiscordLower;
+            if (isSelf) return s;
+            const { notes, grade, result, feedback, submissions, answeredQuestions, incorrectQuestions, ...publicFields } = s;
+            return publicFields;
+        })
+    };
+}
+
 exports.getMySessions = async (req, res) => {
     try {
         console.log(`[getMySessions] User requesting: ${req.user.username} (${req.user.role})`);
@@ -45,6 +60,8 @@ exports.getMySessions = async (req, res) => {
                 return res.json([]);
             }
             sessions = await sessionModel.getSessionsForStudent(fullUser.discordId);
+
+            sessions = sessions.map(s => stripOtherStudentsData(s, fullUser.discordId.toLowerCase()));
         } else {
             const fullUser = await userModel.findUserById(req.user.id);
             // Split the comma-separated majors, trim whitespace, filter out empty strings
@@ -115,13 +132,10 @@ exports.getSession = async (req, res) => {
         if (!session) return res.status(404).json({ error: 'Session not found' });
 
         // Security Check: If student, ensure they are in this session
+        // Membership is already enforced case-insensitively by requireSessionReader.
         if (req.user.role === 'student') {
-            const isInSession = session.students.some(s => 
-                s.discord === req.user.discordId || s.discord === req.user.username
-            );
-            if (!isInSession) {
-                return res.status(403).json({ error: 'Access denied: You are not in this session.' });
-            }
+            const ownDiscordLower = (req.user.discordId || req.user.username || '').toLowerCase();
+            return res.json(stripOtherStudentsData(session, ownDiscordLower));
         }
 
         res.json(session);
