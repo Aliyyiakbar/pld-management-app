@@ -97,10 +97,6 @@ app.use((req, res, next) => {
     next();
 });
 
-// Re-export the shared store so nothing depends on load order here.
-const verifications = require('./utils/verificationStore');
-module.exports.verifications = verifications;
-
 // Health Check
 app.get('/api/health', (req, res) => {
     res.json({ status: 'OK', timestamp: new Date().toISOString() });
@@ -185,9 +181,16 @@ app.use((req, res) => {
     res.status(404).json({ error: `Route not found: ${req.method} ${req.originalUrl}` });
 });
 
-// Start the background notification processor
-startCronJob(client);
 
-app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-});
+// Export the app so tests can boot the real server in-process;
+// only listen when run directly (node index.js).
+if (require.main === module) {
+    // Background notification processor only runs in the real server process,
+    // not when the app is imported in-process (tests).
+    startCronJob(client);
+    app.listen(PORT, () => {
+        console.log(`Server running on port ${PORT}`);
+    });
+}
+
+module.exports = app;
