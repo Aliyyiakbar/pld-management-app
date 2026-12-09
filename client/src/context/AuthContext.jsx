@@ -15,9 +15,10 @@ export const AuthProvider = ({ children }) => {
     });
     const [accessToken, setAccessToken] = useState(null);
     const [loading, setLoading] = useState(() => {
-        // Optimistic: If we have a user, don't show the full page loader.
-        // The app will mount and background refresh will handle the rest.
-        return !localStorage.getItem('user');
+        // Only block rendering for the auth check when there is evidence of a
+        // prior session — fresh visitors (e.g. landing page traffic) should
+        // never see an 'Authenticating' flash.
+        return localStorage.getItem('wasLoggedIn') === 'true' && !localStorage.getItem('user');
     });
     
     const hasInitialized = useRef(false);
