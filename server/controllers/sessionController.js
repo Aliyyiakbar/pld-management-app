@@ -319,7 +319,7 @@ exports.sendFeedback = async (req, res) => {
         if (!student.result) return res.status(400).json({ error: 'No feedback generated to send' });
         if (!student.discord) return res.status(400).json({ error: 'No Discord username provided' });
 
-        const senderId = req.user.id === 'admin' ? (session.mentorId || session.mentor_id) : req.user.id;
+        const senderId = (req.user.id === 'admin' || req.user.id === 'admin-user') ? (session.mentorId || session.mentor_id) : req.user.id;
         console.log(`[Discord] Looking up avatar for sender ${senderId} (current: ${req.user.id})`);
         const senderInfo = await userModel.findUserById(senderId);
         
