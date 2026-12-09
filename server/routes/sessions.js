@@ -3,6 +3,18 @@ const express = require('express');
 const router = express.Router();
 const sessionController = require('../controllers/sessionController');
 const authMiddleware = require('../utils/authMiddleware');
+
+// Code execution is the most expensive endpoint in the app (spawns compilers
+// and interpreters with up to 5s runtime each) — cap it per user.
+const { rateLimit } = require('express-rate-limit');
+const codeExecLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 60,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    keyGenerator: (req) => req.user?.id || req.ip,
+    message: { error: 'Too many code executions. Please slow down.' }
+});
 const { requireRole, requireSessionMentorOwner, requireSessionMemberOrMentor, requireSessionReader } = require('../utils/authzMiddleware');
 
 router.use(authMiddleware);
@@ -547,7 +559,7 @@ router.post('/:id/end', requireSessionMentorOwner, sessionController.endSession)
  *       500:
  *         description: Server error
  */
-router.post('/:sessionId/students/:studentId/submit-code', requireSessionMemberOrMentor, sessionController.submitCode);
+router.post('/:sessionId/students/:studentId/submit-code', requireSessionMemberOrMentor, codeExecLimiter, sessionController.submitCode);
 
 /**
  * @swagger
