@@ -108,7 +108,7 @@ router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
  */
 router.put('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
-        const set = await questionModel.updateQuestionSet(req.params.id, req.body);
+        const set = await questionModel.updateQuestionSet(req.params.id, req.user.id, req.body);
         res.json(set);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -198,7 +198,7 @@ router.delete('/all', requireAnyRole('mentor', 'admin'), async (req, res) => {
  */
 router.delete('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
-        await questionModel.deleteQuestionSet(req.params.id);
+        await questionModel.deleteQuestionSet(req.params.id, req.user.id);
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });

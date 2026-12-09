@@ -201,7 +201,16 @@ router.post('/bulk', requireAnyRole('mentor', 'admin'), async (req, res) => {
  */
 router.put('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
-        const student = await studentModel.updateStudent(req.params.id, req.body);
+        const allowed = ['name', 'discord', 'major', 'pld_day', 'pld_time'];
+        const payload = {};
+        for (const key of allowed) {
+            if (req.body[key] !== undefined) payload[key] = req.body[key];
+        }
+        if (Object.keys(payload).length === 0) {
+            return res.status(400).json({ error: 'No updatable fields provided' });
+        }
+        const student = await studentModel.updateStudentOwned(req.params.id, req.user.id, payload);
+        if (!student) return res.status(404).json({ error: 'Student not found' });
         res.json(student);
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -237,7 +246,7 @@ router.delete('/all', requireAnyRole('mentor', 'admin'), async (req, res) => {
         if (!Array.isArray(ids) || ids.length === 0) {
             return res.status(400).json({ error: 'No student IDs provided' });
         }
-        await studentModel.deleteAllStudents(ids);
+        await studentModel.deleteAllStudents(ids, req.user.id);
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });
@@ -264,7 +273,7 @@ router.delete('/all', requireAnyRole('mentor', 'admin'), async (req, res) => {
  */
 router.delete('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
-        await studentModel.deleteStudent(req.params.id);
+        await studentModel.deleteStudentOwned(req.params.id, req.user.id);
         res.json({ success: true });
     } catch (err) {
         res.status(500).json({ error: err.message });

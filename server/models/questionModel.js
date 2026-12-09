@@ -27,7 +27,7 @@ async function addQuestionSet(mentorId, topic, questions, major) {
     return data;
 }
 
-async function updateQuestionSet(id, updateData) {
+async function updateQuestionSet(id, mentorId, updateData) {
     // updateData might contain topic, major and/or questions (array of strings)
     const payload = {};
     if (updateData.topic) payload.topic = updateData.topic;
@@ -36,7 +36,7 @@ async function updateQuestionSet(id, updateData) {
         payload.questions = updateData.questions.map(q => ({ id: uuidv4(), text: q }));
     }
 
-    const { data, error } = await supabase.from('questions').update(payload).eq('id', id).select().single();
+    const { data, error } = await supabase.from('questions').update(payload).eq('id', id).eq('mentorId', mentorId).select().single();
     if (error) {
         console.error("Error updating question set:", error);
         throw error;
@@ -44,8 +44,8 @@ async function updateQuestionSet(id, updateData) {
     return data;
 }
 
-async function deleteQuestionSet(id) {
-    const { error } = await supabase.from('questions').delete().eq('id', id);
+async function deleteQuestionSet(id, mentorId) {
+    const { error } = await supabase.from('questions').delete().eq('id', id).eq('mentorId', mentorId);
     if (error) console.error("Error deleting question set:", error);
     return !error;
 }

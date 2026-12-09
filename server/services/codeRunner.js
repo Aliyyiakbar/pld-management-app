@@ -22,8 +22,17 @@ if (!fs.existsSync(TEMP_DIR)) {
   // dies mid-execution, the per-run subdirectory would otherwise persist
   // forever. Nothing is in-flight at module load time by definition.
   try {
+    // Only sweep directories older than 10 minutes: in production nothing
+    // is in-flight at boot, but tests may load this module in parallel
+    // processes while executions run — fresh directories must survive.
+    const cutoff = Date.now() - 10 * 60 * 1000;
     for (const entry of fs.readdirSync(TEMP_DIR)) {
-      fs.rmSync(path.join(TEMP_DIR, entry), { recursive: true, force: true });
+      try {
+        const stat = fs.statSync(path.join(TEMP_DIR, entry));
+        if (stat.mtimeMs < cutoff) {
+          fs.rmSync(path.join(TEMP_DIR, entry), { recursive: true, force: true });
+        }
+      } catch (e) { /* entry vanished — fine */ }
     }
   } catch (e) {
     // best-effort sweep

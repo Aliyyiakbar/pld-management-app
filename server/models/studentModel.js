@@ -99,11 +99,34 @@ async function bulkAddStudents(mentorId, studentsArray) {
     return newStudents;
 }
 
-async function deleteAllStudents(ids) {
+// Ownership-enforcing variants for HTTP routes: a mentor may only mutate
+// students in their own roster. Internal callers (auto-verify, registration
+// sync) operate on trusted ids and keep using the base functions.
+async function updateStudentOwned(id, mentorId, updateData) {
+    const { data, error } = await supabase.from('students').update(updateData).eq('id', id).eq('mentorId', mentorId).select().maybeSingle();
+    if (error) {
+        console.error("Error updating student:", error);
+        throw error;
+    }
+    return data; // null when not owned or missing
+}
+
+async function deleteStudentOwned(id, mentorId) {
+    const { error, count } = await supabase.from('students').delete({ count: 'exact' }).eq('id', id).eq('mentorId', mentorId);
+    if (error) {
+        console.error("Error deleting student:", error);
+        return false;
+    }
+    return true;
+}
+
+async function deleteAllStudents(ids, mentorId) {
     if (!ids || ids.length === 0) return true;
-    const { error } = await supabase.from('students').delete().in('id', ids);
+    let query = supabase.from('students').delete().in('id', ids);
+    if (mentorId) query = query.eq('mentorId', mentorId);
+    const { error } = await query;
     if (error) console.error("Error deleting all students:", error);
     return !error;
 }
 
-module.exports = { getStudents, addStudent, updateStudent, deleteStudent, bulkAddStudents, deleteAllStudents };
+module.exports = { getStudents, addStudent, updateStudent, deleteStudent, bulkAddStudents, deleteAllStudents, updateStudentOwned, deleteStudentOwned };
