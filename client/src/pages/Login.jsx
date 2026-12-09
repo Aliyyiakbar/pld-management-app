@@ -1,5 +1,5 @@
 // client/src/pages/Login.jsx
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate, Link, useLocation } from "react-router-dom";
 import { loginUser, requestPasswordReset, resetPassword } from "../api";
@@ -7,6 +7,16 @@ import { Eye, EyeOff } from "lucide-react";
 
 export default function Login() {
   const [mode, setMode] = useState("login"); // login | request-reset | perform-reset
+  const [demoCreds, setDemoCreds] = useState(null);
+
+  useEffect(() => {
+    fetch('/api/config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((cfg) => {
+        if (cfg && cfg.demoMode && cfg.demoCredentials) setDemoCreds(cfg.demoCredentials);
+      })
+      .catch(() => {});
+  }, []);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -111,6 +121,31 @@ export default function Login() {
         <div style={{ fontSize: "2rem", fontWeight: 800, color: "var(--color-primary)", marginBottom: "0.5rem", letterSpacing: "-0.5px" }}>
           ⚡ PLD Manager
         </div>
+        {demoCreds && (
+          <div style={{
+            background: "var(--color-primary-light)",
+            border: "1px solid var(--color-primary)",
+            borderRadius: 8,
+            padding: "10px 12px",
+            marginBottom: "1rem",
+            fontSize: "0.85rem",
+            textAlign: "left",
+          }}>
+            <strong>Demo mode</strong> — data resets on restart. Sign in as:
+            {demoCreds.map((c) => (
+              <div key={c.role} style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
+                <span><strong>{c.role}</strong>: <code>{c.username}</code> / <code>{c.password}</code></span>
+                <button
+                  type="button"
+                  style={{ background: "none", border: "none", color: "var(--color-primary)", cursor: "pointer", fontSize: "0.8rem" }}
+                  onClick={() => { setUsername(c.username); setPassword(c.password); }}
+                >
+                  autofill
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         {mode === "login" && (
           <form onSubmit={handleLogin}>
             <h2

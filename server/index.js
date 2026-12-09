@@ -102,6 +102,20 @@ app.get('/api/health', (req, res) => {
     res.json({ status: 'OK', timestamp: new Date().toISOString() });
 });
 
+// Public client config — no secrets, just feature flags the UI needs
+// before login (e.g. demo-mode credential hint on the login page).
+app.get('/api/config', (req, res) => {
+    res.json({
+        demoMode: process.env.PLD_DEMO_MODE === '1',
+        demoCredentials: process.env.PLD_DEMO_MODE === '1'
+            ? [
+                { role: 'mentor', username: 'mentor', password: 'demo12345' },
+                { role: 'student', username: 'student', password: 'demo12345' },
+            ]
+            : undefined,
+    });
+});
+
 app.get('/ping', (req, res) => {
     res.send('I am awake!');
 });
