@@ -31,6 +31,9 @@ exports.createSession = async (req, res) => {
         const session = await sessionModel.createSession(req.user.id, groupName, students || [], topicIds || [], createdAt, scheduledTime, createdAt, sessionMajor, customQuestions || []);
         res.json(session);
     } catch (err) {
+        if (err.status) {
+            return res.status(err.status).json({ error: err.message });
+        }
         console.error('[ERROR]', err);
         res.status(500).json({ error: 'Internal server error' });
     }

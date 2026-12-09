@@ -28,6 +28,14 @@ async function createSession(mentorId, groupName, studentsData = [], topicIds = 
         // Fetch snapshot of questions from all selected topic sets
         const { data: selectedSets } = await supabase.from('questions').select('*').in('id', ids);
 
+        const foundIds = new Set((selectedSets || []).map(s => s.id));
+        const missing = ids.filter(id => !foundIds.has(id));
+        if (missing.length > 0) {
+            const err = new Error('One or more selected topics no longer exist — refresh the question bank and try again');
+            err.status = 400;
+            throw err;
+        }
+
         // Aggregate questions and topic names
         (selectedSets || []).forEach(set => {
             if (set.questions) {
