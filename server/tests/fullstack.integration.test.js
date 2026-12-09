@@ -430,4 +430,70 @@ test('fullstack: workshop flow — create workshop, student submits code, mentor
         body: { code: 'x', language: 'cpp', questionIndex: 0 },
     });
     assert.ok([403, 404].includes(fakeSubmit.status), `cross-submit must fail: ${fakeSubmit.status}`);
+
+});
+
+    test('grading flow: owner mentor grades, student sees own grade only, validation enforced', async () => {
+    const jwt = require('jsonwebtoken');
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const otherMentorToken = jwt.sign(
+        { id: 'u-mentor-2', discordId: 'mentor2#0002', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const studentToken = jwt.sign(
+        { id: 'st-1', discordId: 'aysel#1111', role: 'student' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    const sid = 'sess-grading';
+    inmem.store.sessions.push({
+        id: sid,
+        mentorId: 'u-mentor-1',
+        groupName: 'Grading Group',
+        major: 'CS',
+        status: 'completed',
+        students: [
+            { id: 'st-1', discord: 'aysel#1111', name: 'Aysel', grade: null },
+            { id: 'st-2', discord: 'tural#2222', name: 'Tural', grade: null },
+        ],
+    });
+
+    // unauthenticated rejected
+    const anon = await api('PUT', `/api/sessions/${sid}/students/st-1/grade`, { body: { grade: 8 } });
+    assert.strictEqual(anon.status, 401);
+
+    // student cannot grade
+    const stu = await api('PUT', `/api/sessions/${sid}/students/st-1/grade`, { token: studentToken, body: { grade: 10 } });
+    assert.ok([401, 403].includes(stu.status), `student grading: ${stu.status}`);
+
+    // non-owner mentor cannot grade
+    const foreign = await api('PUT', `/api/sessions/${sid}/students/st-1/grade`, { token: otherMentorToken, body: { grade: 5 } });
+    assert.ok([401, 403].includes(foreign.status), `non-owner mentor grading: ${foreign.status}`);
+
+    // invalid grade rejected
+    const bad = await api('PUT', `/api/sessions/${sid}/students/st-1/grade`, { token: mentorToken, body: { grade: 'not-a-number' } });
+    assert.ok([400, 422].includes(bad.status), `invalid grade: ${bad.status}`);
+
+    // owner mentor grades successfully
+    const ok = await api('PUT', `/api/sessions/${sid}/students/st-1/grade`, { token: mentorToken, body: { grade: 5 } });
+    assert.ok([200, 201, 204].includes(ok.status), `owner grade: ${ok.status} ${JSON.stringify(ok.data)}`);
+
+    // student sees own grade
+    const own = await api('GET', `/api/sessions/${sid}`, { token: studentToken });
+    assert.strictEqual(own.status, 200);
+    const me = (own.data.students || []).find(s => s.id === 'st-1');
+    assert.ok(me, 'student finds self');
+    assert.strictEqual(Number(me.grade), 5, 'student sees own grade');
+
+    // but student must NOT see the other student's grade field at all —
+    // grade the other student first, then re-check visibility
+    await api('PUT', `/api/sessions/${sid}/students/st-2/grade`, { token: mentorToken, body: { grade: 3 } });
+    const ownAgain = await api('GET', `/api/sessions/${sid}`, { token: studentToken });
+    const other = (ownAgain.data.students || []).find(s => s.id === 'st-2');
+    if (other) {
+        assert.ok(other.grade === undefined || other.grade === null, 'student must not see other grades');
+    }
 });
