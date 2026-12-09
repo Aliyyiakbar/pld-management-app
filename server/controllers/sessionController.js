@@ -484,6 +484,25 @@ exports.sendAllFeedback = async (req, res) => {
         const results = [];
         console.log(`[Batch Send] Starting batch for session ${sessionId}`);
 
+        // Prior absence counts per discord (lowercase) across this mentor's sessions,
+        // so the absence DM can state PTO status accurately instead of always
+        // claiming the absence uses their 1 PTO.
+        const priorAbsences = {};
+        try {
+            const mentorSessions = await sessionModel.getSessionsByMentor(session.mentorId || session.mentor_id || req.user.id);
+            for (const s of mentorSessions || []) {
+                if (s.id === sessionId) continue;
+                for (const st of s.students || []) {
+                    if (st.status === 'absent' && st.discord) {
+                        const key = st.discord.toLowerCase();
+                        priorAbsences[key] = (priorAbsences[key] || 0) + 1;
+                    }
+                }
+            }
+        } catch (e) {
+            console.error('[Batch Send] absence count lookup failed, defaulting to first-absence wording:', e.message);
+        }
+
         const senderId = req.user.id === 'admin' ? (session.mentorId || session.mentor_id) : req.user.id;
         const senderInfo = await userModel.findUserById(senderId);
         let authorIcon = 'https://cdn.discordapp.com/embed/avatars/0.png';
@@ -517,7 +536,7 @@ exports.sendAllFeedback = async (req, res) => {
                             name: req.user.username || 'Admin',
                             iconURL: authorIcon
                         })
-                        .setDescription(`Hello ${student.name},\n\nYou have been marked as absent for the PLD session **"${session.groupName || 'today'}"**.\nPlease note that you must use your 1 PTO for this absence.`)
+                        .setDescription(`Hello ${student.name},\n\nYou have been marked as absent for the PLD session **"${session.groupName || 'today'}"**.\n${(() => { const n = (priorAbsences[(student.discord || '').toLowerCase()] || 0) + 1; return n <= 1 ? 'This is your first absence — it uses your 1 PTO.' : `This is absence #${n} — your PTO was already used, so this absence counts against you.`; })()}`)
                         .setFooter({ text: 'PLD Manager' })
                         .setTimestamp();
 
@@ -525,7 +544,8 @@ exports.sendAllFeedback = async (req, res) => {
                         content: buildPlainTextAbsence({
                             mentorName: req.user.username,
                             studentName: student.name,
-                            groupName: session.groupName
+                            groupName: session.groupName,
+                            absenceCount: (priorAbsences[(student.discord || '').toLowerCase()] || 0) + 1
                         }),
                         embeds: [absentEmbed],
                         files: files.length > 0 ? files : undefined

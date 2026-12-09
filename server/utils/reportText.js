@@ -60,13 +60,17 @@ function buildPlainTextReport({ mentorName, studentName, grade, result }) {
 /**
  * Plain-text version of the absence notification DM.
  */
-function buildPlainTextAbsence({ mentorName, studentName, groupName }) {
+function buildPlainTextAbsence({ mentorName, studentName, groupName, absenceCount }) {
     const lines = [];
     lines.push('⚠️ **Absence Notification**' + (mentorName ? ` — from ${mentorName}` : ''));
     lines.push(`Hello ${studentName},`);
     lines.push('');
     lines.push(`You have been marked as absent for the PLD session **"${groupName || 'today'}"**.`);
-    lines.push('Please note that you must use your 1 PTO for this absence.');
+    if (!absenceCount || absenceCount <= 1) {
+        lines.push('This is your first absence — it uses your 1 PTO.');
+    } else {
+        lines.push(`This is absence #${absenceCount} — your PTO was already used, so this absence counts against you.`);
+    }
     return lines.join('\n');
 }
 
