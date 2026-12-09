@@ -401,7 +401,7 @@ exports.sendAllFeedback = async (req, res) => {
             }
         }
 
-        for (const student of session.students) {
+        const processStudent = async (student) => {
             console.log(`[Batch Send] Processing student: ${student.name}, Status: ${student.status}`);
 
             // Check for Absent Status
@@ -427,22 +427,22 @@ exports.sendAllFeedback = async (req, res) => {
                         embeds: [absentEmbed],
                         files: files.length > 0 ? files : undefined
                     });
-                    results.push({
+                    return {
                         student: student.name,
                         discord: student.discord,
                         success: result.success,
                         error: result.error,
                         type: 'absent_notification'
-                    });
+                    };
                 } else {
-                    results.push({
+                    return {
                         student: student.name,
                         success: false,
                         error: 'Absent but no Discord username',
                         type: 'absent_notification'
-                    });
+                    };
                 }
-                continue; // Move to next student
+                return null; // absent without discord — nothing further
             }
 
             // Normal Feedback Logic for Present Students
@@ -471,21 +471,38 @@ exports.sendAllFeedback = async (req, res) => {
                     embeds: [feedbackEmbed],
                     files: files.length > 0 ? files : undefined
                 });
-                results.push({
+                return {
                     student: student.name,
                     discord: student.discord,
                     success: result.success,
                     error: result.error,
                     type: 'feedback'
-                });
+                };
             } else {
-                results.push({
+                return {
                     student: student.name,
                     success: false,
                     error: 'Missing result or discord username',
                     type: 'feedback'
-                });
+                };
             }
+        };
+
+        // Fan out DMs in parallel — a full session no longer waits on
+        // serial Discord API round-trips. One student's failure cannot
+        // block or delay the others.
+        const settled = await Promise.all(
+            session.students.map((student) =>
+                processStudent(student).catch((err) => ({
+                    student: student.name,
+                    success: false,
+                    error: err.message,
+                    type: 'error'
+                }))
+            )
+        );
+        for (const entry of settled) {
+            if (entry) results.push(entry);
         }
 
         res.json({ summary: results });

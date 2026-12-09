@@ -281,7 +281,7 @@ exports.refreshToken = async (req, res) => {
         }
 
         const newAccessToken = generateAccessToken(user);
-        const newRefreshToken = await generateRefreshToken(user.id, refreshToken.familyId);
+        const newRefreshToken = await generateRefreshToken(user.id, familyId);
         
         setRefreshTokenCookie(req, res, newRefreshToken.token);
 
@@ -337,12 +337,23 @@ exports.requestPasswordReset = async (req, res) => {
             return res.status(404).json({ error: `Discord user '${discordUsername}' not found in the server.` });
         }
 
+        // Sweep expired reset codes so the store cannot grow unboundedly
+        const now = Date.now();
+        for (const key of Object.keys(verifications)) {
+            const entry = verifications[key];
+            if (entry?.type === 'password_reset' && entry.expiresAt && entry.expiresAt < now) {
+                delete verifications[key];
+            }
+        }
+
         const code = crypto.randomInt(100000, 1000000).toString();
         verifications[discordUsername] = {
             code,
             type: 'password_reset',
             username: user.username,
-            timestamp: Date.now()
+            timestamp: now,
+            expiresAt: now + 10 * 60 * 1000, // 10 minutes
+            attempts: 0
         };
 
         try {
@@ -367,8 +378,23 @@ exports.resetPassword = async (req, res) => {
             return res.status(400).json({ error: 'No reset request found or code expired. Please request a new code.' });
         }
 
+        if (record.expiresAt && record.expiresAt < Date.now()) {
+            delete verifications[discordUsername];
+            return res.status(400).json({ error: 'Reset code expired. Please request a new code.' });
+        }
+
+        record.attempts = (record.attempts || 0) + 1;
+        if (record.attempts > 5) {
+            delete verifications[discordUsername];
+            return res.status(429).json({ error: 'Too many invalid attempts. Please request a new code.' });
+        }
+
         if (record.code !== code) {
             return res.status(400).json({ error: 'Invalid verification code.' });
+        }
+
+        if (typeof newPassword !== 'string' || newPassword.length < 8) {
+            return res.status(400).json({ error: 'Password must be at least 8 characters long' });
         }
 
         const hashedPassword = await bcrypt.hash(newPassword, 10);
