@@ -11,10 +11,6 @@ RUN apk update && apk add --no-cache \
     bash \
     dotnet8-sdk
 
-# Install dotnet-script for C# support
-ENV PATH="${PATH}:/root/.dotnet/tools"
-RUN dotnet tool install -g dotnet-script
-
 WORKDIR /usr/src/app
 
 COPY package*.json ./
@@ -22,6 +18,20 @@ COPY package*.json ./
 RUN npm install
 
 COPY . .
+
+# Run as an unprivileged user: the sandbox executes student-supplied code,
+# so root in the container would turn any scanner bypass into full
+# container compromise.
+RUN addgroup -S app && adduser -S app -G app \
+    && mkdir -p /home/app \
+    && chown -R app:app /home/app /usr/src/app
+
+USER app
+ENV HOME=/home/app
+ENV PATH="${PATH}:/home/app/.dotnet/tools"
+
+# Install dotnet-script for C# support (per-user, since we run unprivileged)
+RUN dotnet tool install -g dotnet-script
 
 EXPOSE 5000
 

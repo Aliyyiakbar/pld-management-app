@@ -76,7 +76,19 @@ const PYTHON_BLOCKED = {
     /\.rename\s*\(/,
     /\.chmod\s*\(/,
     /\.chown\s*\(/,
-    /while\s+True\s*:/,    // infinite loop
+    /__builtins__/,            // dunder escape hatch to reach open/exec without imports
+    /__class__/,
+    /__subclasses__/,
+    /__bases__/,
+    /__globals__/,
+    /__code__/,
+    /__closure__/,
+    /vars\s*\(/,
+    /dir\s*\(/,
+    /type\s*\(\s*\)/,
+    /memoryview\s*\(/,
+    /bytearray\s*\(\s*open/,
+        /while\s+True\s*:/,    // infinite loop
     /while\s+1\s*:/,       // infinite loop
     /recursion|RecursionError/  // might be intentional but risky
   ]
