@@ -14,7 +14,7 @@ jobs:
           node-version: 20
       - name: Install dependencies
         working-directory: server
-        run: npm install
+        run: npm ci
       - name: Run server test suite
         working-directory: server
         run: node --test tests/*.test.js
@@ -28,7 +28,7 @@ jobs:
           node-version: 20
       - name: Install dependencies
         working-directory: client
-        run: npm install
+        run: npm ci
       - name: Build client
         working-directory: client
         run: npm run build
