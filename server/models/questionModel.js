@@ -36,18 +36,22 @@ async function updateQuestionSet(id, mentorId, updateData) {
         payload.questions = updateData.questions.map(q => ({ id: uuidv4(), text: q }));
     }
 
-    const { data, error } = await supabase.from('questions').update(payload).eq('id', id).eq('mentorId', mentorId).select().single();
+    const { data, error } = await supabase.from('questions').update(payload).eq('id', id).eq('mentorId', mentorId).select().maybeSingle();
     if (error) {
         console.error("Error updating question set:", error);
         throw error;
     }
+    // null when not found or not owned by this mentor
     return data;
 }
 
 async function deleteQuestionSet(id, mentorId) {
-    const { error } = await supabase.from('questions').delete().eq('id', id).eq('mentorId', mentorId);
-    if (error) console.error("Error deleting question set:", error);
-    return !error;
+    const { data, error } = await supabase.from('questions').delete().eq('id', id).eq('mentorId', mentorId).select('id');
+    if (error) {
+        console.error("Error deleting question set:", error);
+        return false;
+    }
+    return (data || []).length > 0;
 }
 
 async function getQuestionSetById(id) {
