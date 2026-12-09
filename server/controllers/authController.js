@@ -92,6 +92,15 @@ exports.register = async (req, res) => {
         const existingDiscord = await findUserByDiscordId(discordId);
         if (existingDiscord) return res.status(400).json({ error: 'This Discord account is already registered.' });
 
+        // Enforce Discord ownership proof: the user must have completed the
+        // DM code verification (/register + /verify) within the last 15 minutes.
+        // Without this check anyone could register an account bound to another
+        // person's Discord username — including a mentor's — and inherit their role.
+        const proof = verifications[discordId];
+        if (!proof || proof.verified !== true || proof.type === 'password_reset' || (proof.expiresAt && proof.expiresAt < Date.now())) {
+            return res.status(403).json({ error: 'Discord account not verified. Please verify your Discord account first.' });
+        }
+
         let role = 'student';
         const client = req.discordClient;
         
@@ -127,6 +136,7 @@ exports.register = async (req, res) => {
         }
 
         const hashedPassword = await bcrypt.hash(password, 10);
+        delete verifications[discordId];
         const user = await createUser(username, hashedPassword, discordId, role, 'Undeclared', firstName, lastName);
 
         if (discordId && role === 'student') {

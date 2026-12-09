@@ -55,7 +55,12 @@ router.post("/", verifyLimiter, (req, res) => {
         return res.status(400).send("Invalid code");
 
     // Verified successfully
-    delete verifications[discordUsername];
+    // Keep a short-lived proof of verification so /api/auth/register can
+    // enforce that the Discord account ownership was actually proven.
+    verifications[discordUsername] = {
+        verified: true,
+        expiresAt: Date.now() + 15 * 60 * 1000
+    };
 
     res.send("✅ Discord account verified!");
 });
