@@ -65,3 +65,36 @@ create table if not exists refresh_tokens (
   "familyId" uuid default uuid_generate_v4(),
   "createdAt" timestamptz default now()
 );
+
+
+-- ── Column additions (idempotent) ──────────────────────────────────────────
+-- Columns the application code uses, added after the initial schema. These
+-- keep fresh deploys working without manual migration steps.
+
+alter table users add column if not exists "firstName" text;
+alter table users add column if not exists "lastName" text;
+alter table users add column if not exists avatar_url text;
+alter table users add column if not exists pld_day text;
+alter table users add column if not exists pld_time text;
+
+alter table students add column if not exists pld_day text;
+alter table students add column if not exists pld_time text;
+alter table students add column if not exists discord_verified boolean default false;
+
+alter table questions add column if not exists major text default 'General';
+alter table questions add column if not exists "sharedWith" jsonb default '[]';
+
+alter table sessions add column if not exists major text;
+alter table sessions add column if not exists type text default 'pld';
+alter table sessions add column if not exists description text;
+alter table sessions add column if not exists instructions text;
+alter table sessions add column if not exists "expectedOutput" text;
+alter table sessions add column if not exists difficulty text;
+alter table sessions add column if not exists workshop_data jsonb default '{}';
+alter table sessions add column if not exists notified boolean default false;
+
+-- Indexes for hot lookup paths
+create index if not exists idx_sessions_mentor on sessions("mentorId");
+create index if not exists idx_students_mentor on students("mentorId");
+create index if not exists idx_refresh_tokens_token on refresh_tokens(token);
+create index if not exists idx_refresh_tokens_user on refresh_tokens("userId");
