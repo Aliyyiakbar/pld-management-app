@@ -117,7 +117,26 @@ function demoSeed() {
             { id: 'roster-3', mentorId: 'demo-mentor-1', name: 'Leyla Huseynova', discord: 'leyla.demo', major: 'CS', grade: 5, notes: 'Consistent top performer', createdAt: now },
             { id: 'roster-4', mentorId: 'demo-mentor-1', name: 'Rauf Aliyev', discord: 'rauf.demo', major: 'CS', grade: 2, notes: 'Missed last two sessions', createdAt: now },
         ],
-        announcements: [],
+        announcements: [
+            {
+                id: 'demo-ann-1',
+                mentor_id: 'demo-mentor-1',
+                mentor_name: 'Demo Mentor',
+                title: 'Welcome to the PLD demo',
+                message: 'This instance runs fully in memory — every restart resets the data. Look around: sessions, workshops, SmartMic, leaderboards.',
+                target: 'all',
+                createdAt: new Date(Date.now() - 86400000).toISOString(),
+            },
+            {
+                id: 'demo-ann-2',
+                mentor_id: 'demo-mentor-1',
+                mentor_name: 'Demo Mentor',
+                title: 'PASHA Hackathon 6.0 registration',
+                message: 'Squads of 3-4. Register by Friday — VRS points count double at majors.',
+                target: 'all',
+                createdAt: new Date(Date.now() - 3600000).toISOString(),
+            },
+        ],
         announcement_recipients: [],
         majors: [
             { id: 'demo-major-1', name: 'CS' },
