@@ -163,6 +163,9 @@ exports.updateNote = async (req, res) => {
     try {
         const { sessionId, studentId } = req.params;
         const { notes } = req.body;
+        if (notes !== undefined && notes !== null && (typeof notes !== 'string' || notes.length > 2000)) {
+            return res.status(400).json({ error: 'notes must be a string of at most 2000 characters' });
+        }
         const updated = await sessionModel.updateStudentNote(sessionId, studentId, notes);
         if (!updated) return res.status(404).json({ error: 'Student or Session not found' });
         res.json(updated);
@@ -214,6 +217,9 @@ exports.saveResult = async (req, res) => {
     try {
         const { sessionId, studentId } = req.params;
         const { result } = req.body;
+        if (result !== undefined && result !== null && (typeof result !== 'string' || result.length > 4000)) {
+            return res.status(400).json({ error: 'result must be a string of at most 4000 characters (Discord embed limit)' });
+        }
         const updated = await sessionModel.updateStudentResult(sessionId, studentId, result);
         res.json(updated);
     } catch (err) {
@@ -247,8 +253,25 @@ exports.deleteSession = async (req, res) => {
 exports.updateSession = async (req, res) => {
     try {
         const { id } = req.params;
-        const updateData = req.body;
-        
+
+        // Whitelist updatable fields — passing the raw body through is mass
+        // assignment: clients could overwrite students/mentorId/status wholesale,
+        // bypassing the validated per-student endpoints.
+        const ALLOWED = ['groupName', 'scheduled_date', 'major', 'questions', 'topicName', 'topicNames', 'topicIds'];
+        const updateData = {};
+        for (const key of ALLOWED) {
+            if (req.body[key] !== undefined) updateData[key] = req.body[key];
+        }
+        if (Object.keys(updateData).length === 0) {
+            return res.status(400).json({ error: 'No updatable fields provided' });
+        }
+        if (updateData.groupName !== undefined && (typeof updateData.groupName !== 'string' || !updateData.groupName.trim() || updateData.groupName.length > 200)) {
+            return res.status(400).json({ error: 'groupName must be a non-empty string of at most 200 characters' });
+        }
+        if (updateData.scheduled_date !== undefined && updateData.scheduled_date !== null && isNaN(Date.parse(updateData.scheduled_date))) {
+            return res.status(400).json({ error: 'scheduled_date must be a valid date string' });
+        }
+
         const updated = await sessionModel.updateSession(id, updateData);
         res.json(updated);
     } catch (err) {
@@ -434,6 +457,10 @@ exports.toggleStatus = async (req, res) => {
     try {
         const { sessionId, studentId } = req.params;
         const { status } = req.body; // 'present' or 'absent'
+
+        if (!['present', 'absent'].includes(status)) {
+            return res.status(400).json({ error: "status must be 'present' or 'absent'" });
+        }
 
         const updatedStudent = await sessionModel.updateStudentStatus(sessionId, studentId, status);
         if (!updatedStudent) return res.status(404).json({ error: 'Student or session not found' });
