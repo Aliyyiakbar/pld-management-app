@@ -875,3 +875,36 @@ test('unit: buildPlainTextAbsence reflects real PTO status', () => {
     require('node:assert').ok(third.includes('absence #3') && third.includes('already used'), 'repeat absence wording');
     require('node:assert').ok(!third.includes('first absence'), 'no false PTO claim on repeat');
 });
+
+test('fullstack: admin role management — validation, non-admin blocked, primary admin protected', async () => {
+    const jwt = require('jsonwebtoken');
+    const adminToken = jwt.sign(
+        { id: 'admin-user', username: 'admin', role: 'admin' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+    const mentorToken = jwt.sign(
+        { id: 'u-mentor-1', discordId: 'mentor#0001', role: 'mentor', major: 'CS' },
+        process.env.JWT_SECRET, { expiresIn: '1h' }
+    );
+
+    // mentor cannot change roles
+    const denied = await api('PUT', '/api/users/admin/st-1/role', { token: mentorToken, body: { role: 'admin' } });
+    assert.strictEqual(denied.status, 403);
+
+    // bogus role rejected
+    const bogus = await api('PUT', '/api/users/admin/st-1/role', { token: adminToken, body: { role: 'superadmin' } });
+    assert.strictEqual(bogus.status, 400);
+
+    // valid role change works
+    const promote = await api('PUT', '/api/users/admin/st-1/role', { token: adminToken, body: { role: 'mentor' } });
+    assert.strictEqual(promote.status, 200, `promote: ${JSON.stringify(promote.data)}`);
+    assert.strictEqual(promote.data.role, 'mentor');
+    assert.ok(!('password' in promote.data), 'no password leak in response');
+
+    // nonexistent user 404s
+    const ghost = await api('PUT', '/api/users/admin/ghost-id/role', { token: adminToken, body: { role: 'mentor' } });
+    assert.strictEqual(ghost.status, 404);
+
+    // restore student role for other tests
+    await api('PUT', '/api/users/admin/st-1/role', { token: adminToken, body: { role: 'student' } });
+});

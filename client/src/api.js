@@ -241,6 +241,7 @@ export const getLeaderboard = (major = null) => {
 // Admin API
 export const getAdminUsers = () => api.get('/api/users/admin', { headers: getAuthHeaders() });
 export const deleteUserAccount = (id) => api.delete(`/api/users/admin/${id}`, { headers: getAuthHeaders() });
+export const updateUserRole = (id, role) => api.put(`/api/users/admin/${id}/role`, { role }, { headers: getAuthHeaders() });
 
 // Majors API
 export const getMajors = () => api.get('/api/majors');

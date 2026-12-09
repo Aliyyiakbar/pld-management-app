@@ -80,6 +80,32 @@ router.get('/admin', requireRole('admin'), async (req, res) => {
  *       200:
  *         description: User deleted
  */
+router.put('/admin/:id/role', requireRole('admin'), async (req, res) => {
+    try {
+        const { role } = req.body || {};
+        if (!['student', 'mentor', 'admin'].includes(role)) {
+            return res.status(400).json({ error: 'role must be student, mentor or admin' });
+        }
+        const target = await userModel.findUserById(req.params.id);
+        if (!target) return res.status(404).json({ error: 'User not found' });
+        if (target.username === 'admin') {
+            return res.status(400).json({ error: 'The primary admin account role cannot be changed' });
+        }
+        const updated = await userModel.updateUserRole(req.params.id, role);
+        if (!updated) return res.status(404).json({ error: 'User not found' });
+        // role change must re-authenticate — revoke all refresh tokens
+        try {
+            const { revokeAllUserTokens } = require('../models/refreshTokenModel');
+            await revokeAllUserTokens(req.params.id);
+        } catch (e) { /* non-fatal */ }
+        const { password, ...safe } = updated;
+        res.json(safe);
+    } catch (err) {
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
 router.delete('/admin/:id', requireRole('admin'), async (req, res) => {
     try {
         if (req.params.id === req.user?.id) {

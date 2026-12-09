@@ -1,7 +1,7 @@
 // client/src/pages/AdminPanel.jsx
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
-import { getAdminUsers, deleteUserAccount, getMajors, addMajor, deleteMajor } from '../api';
+import { getAdminUsers, deleteUserAccount, updateUserRole, getMajors, addMajor, deleteMajor } from '../api';
 import { Shield, Trash2, User, Key, LogOut, ArrowLeft, Plus, Folder } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
@@ -67,6 +67,17 @@ const AdminPanel = () => {
         } catch (err) {
             console.error('Delete error:', err);
             toast.error('Error deleting user: ' + err.message);
+        }
+    };
+
+    const handleRoleChange = async (id, role) => {
+        try {
+            const updated = await updateUserRole(id, role);
+            setUsers(users.map(u => u.id === id ? { ...u, role: (updated && updated.role) || role } : u));
+            toast.success('Role updated — the user must log in again.');
+        } catch (err) {
+            console.error('Role update error:', err);
+            toast.error('Failed to update role: ' + err.message);
         }
     };
 
@@ -159,9 +170,20 @@ const AdminPanel = () => {
                                             </td>
                                             <td style={{ padding: '1rem' }}>{u.discordId}</td>
                                             <td style={{ padding: '1rem' }}>
-                                                <span className={`badge ${u.role === 'mentor' ? 'badge-success' : 'badge-warning'}`}>
-                                                    {u.role}
-                                                </span>
+                                                {u.username === 'admin' ? (
+                                                    <span className="badge badge-warning">admin</span>
+                                                ) : (
+                                                    <select
+                                                        value={u.role}
+                                                        onChange={(e) => handleRoleChange(u.id, e.target.value)}
+                                                        className="input"
+                                                        style={{ padding: '0.3rem 0.5rem', fontSize: '0.85rem', width: 'auto' }}
+                                                    >
+                                                        <option value="student">student</option>
+                                                        <option value="mentor">mentor</option>
+                                                        <option value="admin">admin</option>
+                                                    </select>
+                                                )}
                                             </td>
                                             <td style={{ padding: '1rem' }}>{u.major || '-'}</td>
                                             <td style={{ padding: '1rem', textAlign: 'center' }}>

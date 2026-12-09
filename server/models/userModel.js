@@ -90,6 +90,16 @@ async function updateUserProfile(userId, updates) {
     return data;
 }
 
+
+async function updateUserRole(id, role) {
+    const { data, error } = await supabase.from('users').update({ role }).eq('id', id).select().single();
+    if (error) {
+        console.error("Error updating user role:", error);
+        return null;
+    }
+    return data;
+}
+
 module.exports = {
     createUser,
     findUserByUsername,
@@ -100,5 +110,6 @@ module.exports = {
     getAllStudentUsers,
     getAllUsers,
     deleteUser,
-    getMentors
+    getMentors,
+    updateUserRole
 };
