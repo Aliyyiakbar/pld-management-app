@@ -50,6 +50,7 @@ function demoSeed() {
         sessions: [
             {
                 id: 'demo-session-done-1',
+                scheduled_date: new Date(Date.now() - 21 * 86400000).toISOString(),
                 mentorId: 'demo-mentor-1',
                 groupName: 'Demo Group Alpha',
                 major: 'CS',
@@ -64,6 +65,7 @@ function demoSeed() {
             },
             {
                 id: 'demo-session-done-2',
+                scheduled_date: new Date(Date.now() - 14 * 86400000).toISOString(),
                 mentorId: 'demo-mentor-1',
                 groupName: 'Demo Group Alpha',
                 major: 'CS',
@@ -78,6 +80,7 @@ function demoSeed() {
             },
             {
                 id: 'demo-session-done-3',
+                scheduled_date: new Date(Date.now() - 7 * 86400000).toISOString(),
                 mentorId: 'demo-mentor-1',
                 groupName: 'Demo Group Alpha',
                 major: 'CS',
@@ -93,6 +96,7 @@ function demoSeed() {
             },
             {
                 id: 'demo-session-1',
+                scheduled_date: new Date(Date.now() + 2 * 3600000).toISOString(),
                 mentorId: 'demo-mentor-1',
                 groupName: 'Demo Group Alpha',
                 major: 'CS',
