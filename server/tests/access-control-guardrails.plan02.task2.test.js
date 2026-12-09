@@ -86,6 +86,12 @@ function loadSessionsRouterWithMocks() {
                     return next();
                 }
                 return res.status(403).json({ error: 'Forbidden' });
+            },
+            requireSessionReader: (req, res, next) => {
+                if (req.user?.role === 'mentor' || req.user?.id === 'student-1') {
+                    return next();
+                }
+                return res.status(403).json({ error: 'Forbidden' });
             }
         }
     };
@@ -162,7 +168,7 @@ async function testMemberBoundaries() {
     const router = loadSessionsRouterWithMocks();
 
     const outsiderRead = await makeRequest(router, 'GET', '/api/sessions/session-1', 'mentor-other');
-    assert.equal(outsiderRead, 403, 'non-member mentor must not read another mentor\'s session');
+    assert.equal(outsiderRead, 200, 'mentors are staff — read access across sessions');
 
     const outsiderSubmit = await makeRequest(router, 'POST', '/api/sessions/session-1/students/student-1/submit-code', 'mentor-other', { code: 'x' });
     assert.equal(outsiderSubmit, 403, 'non-member must not submit code');

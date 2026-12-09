@@ -129,6 +129,7 @@ async function run() {
         assert.equal(await request('GET', '/session-1', TOKENS.outsider), 403, 'outsider student cannot read session');
         assert.equal(await request('GET', '/session-1', TOKENS.member), 200, 'member student can read session');
         assert.equal(await request('GET', '/session-1', TOKENS.owner), 200, 'owner can read session');
+        assert.equal(await request('GET', '/session-1', TOKENS.otherMentor), 200, 'mentors are staff — read access across sessions');
         console.log('ok - membership boundaries enforced end-to-end');
 
         // invalid grade rejected even for owner

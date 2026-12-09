@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 const sessionController = require('../controllers/sessionController');
 const authMiddleware = require('../utils/authMiddleware');
-const { requireRole, requireSessionMentorOwner, requireSessionMemberOrMentor } = require('../utils/authzMiddleware');
+const { requireRole, requireSessionMentorOwner, requireSessionMemberOrMentor, requireSessionReader } = require('../utils/authzMiddleware');
 
 router.use(authMiddleware);
 
@@ -201,7 +201,7 @@ router.post('/:id/students', requireSessionMentorOwner, sessionController.addStu
  *       200:
  *         description: OK
  */
-router.get('/:id', requireSessionMemberOrMentor, sessionController.getSession);
+router.get('/:id', requireSessionReader, sessionController.getSession);
 
 /**
  * @swagger

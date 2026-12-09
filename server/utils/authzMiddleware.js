@@ -93,6 +93,26 @@ async function requireSessionMemberOrMentor(req, res, next) {
     return next();
 }
 
+// Read-only access rule: mentors are program staff and may READ any
+// session (the session list already cross-exposes same-major sessions),
+// students must be members. Mutations stay behind requireSessionMentorOwner
+// or the strict requireSessionMemberOrMentor.
+async function requireSessionReader(req, res, next) {
+    const authz = await resolveSessionAccess(req);
+    if (authz.error) {
+        return res.status(authz.error.status).json(authz.error.body);
+    }
+
+    req.authz = authz;
+
+    const isStaffReader = req.user?.role === 'mentor' || req.user?.role === 'admin';
+    if (!authz.isSessionMemberOrMentor && !isStaffReader) {
+        return res.status(403).json({ error: 'Forbidden' });
+    }
+
+    return next();
+}
+
 async function requireSessionMentorOwner(req, res, next) {
     const authz = await resolveSessionAccess(req);
     if (authz.error) {
@@ -157,6 +177,7 @@ module.exports = {
     requireAnyRole,
     resolveSessionAccess,
     requireSessionMemberOrMentor,
+    requireSessionReader,
     requireSessionMentorOwner,
     requireChatAccess
 };
