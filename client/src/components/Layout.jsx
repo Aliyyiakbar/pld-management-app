@@ -25,6 +25,14 @@ export default function Layout({ children }) {
                      location.pathname === '/admin' || 
                      location.pathname === '/admin-login';
 
+  // Guests hitting `/` see the public landing page — render it bare,
+  // without the app sidebar/navbar chrome.
+  const isPublicLanding = !user && location.pathname === '/';
+
+  if (isPublicLanding) {
+    return <>{children}</>;
+  }
+
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
   };

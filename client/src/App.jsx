@@ -4,6 +4,7 @@ import Layout from './components/Layout';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import Landing from './pages/Landing';
 import History from './pages/History';
 import SessionRun from './pages/SessionRun';
 import WorkshopWorkspace from './pages/WorkshopWorkspace';
@@ -44,6 +45,24 @@ function MentorRoute({ children }) {
   return children;
 }
 
+function HomeRoute() {
+  const { user, loading } = useAuth();
+
+  if (loading) {
+    return (
+        <div className="loading-container">
+            <div className="loader"></div>
+            <p>Authenticating...</p>
+        </div>
+    );
+  }
+
+  if (!user) return <Landing />;
+  if (user.role === 'student') return <Navigate to="/student-dashboard" />;
+  if (!user.major || user.major === 'Undeclared') return <Navigate to="/declare-major" />;
+  return <Dashboard />;
+}
+
 export default function App() {
   return (
     <ToastProvider>
@@ -53,11 +72,7 @@ export default function App() {
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
             
-            <Route path="/" element={
-              <MentorRoute>
-                <Dashboard />
-              </MentorRoute>
-            } />
+            <Route path="/" element={<HomeRoute />} />
             
             <Route path="/session/:id" element={
               <ProtectedRoute>

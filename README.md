@@ -1,1 +1,40 @@
-# pld-management-app
+# PLD Management App
+
+Platform for running Peer Learning Days: mentors run live small-group sessions, grade students, generate AI feedback and host collaborative coding workshops; students practice with an AI tutor, climb the leaderboard and get Discord notifications.
+
+## Stack
+
+- **Frontend** (`client/`) — React 19 + Vite + Tailwind, deployed on Vercel
+- **Backend** (`server/`) — Node.js 20 + Express (CommonJS), Docker on Render
+- **Database** — Supabase (PostgreSQL), schema in `server/supabase_schema.sql`
+- **Auth** — JWT access/refresh tokens with rotation + reuse detection, Discord OAuth2
+- **AI** — OpenRouter primary (`OPENROUTER_MODEL` + fallbacks) → Gemini fallback; never returns placeholder text
+- **Execution** — sandboxed code runner (5s timeout) behind a static security scanner
+- **Notifications** — discord.js bot: session reminders + report DMs with plain-text fallback
+
+## Development
+
+```bash
+# backend
+cd server
+cp .env.example .env   # fill in Supabase, Discord, JWT_SECRET, AI keys
+npm install
+npm start
+
+# frontend
+cd client
+npm install
+npm run dev
+```
+
+## Verification
+
+```bash
+cd server && node --test tests/*.test.js   # 0 failures required
+cd client && npm run build                 # 0 errors required
+```
+
+## Docs
+
+- `SPEC.md` — architecture and feature specification
+- `HANDOFF.md` — security/reliability fix log
