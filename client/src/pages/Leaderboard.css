@@ -6,7 +6,7 @@
     text-align: center;
     margin-bottom: 3rem;
     padding: 2rem;
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    background: var(--bg-card);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 16px;
     box-shadow: var(--shadow-lg);
@@ -94,17 +94,11 @@
     text-align: center;
 }
 
-.stat-card.border-gold {
-    border-top: 4px solid #FFD700;
-}
+.stat-card.border-gold { border-top: none; }
 
-.stat-card.border-green {
-    border-top: 4px solid #4CAF50;
-}
+.stat-card.border-green { border-top: none; }
 
-.stat-card.border-blue {
-    border-top: 4px solid #2196F3;
-}
+.stat-card.border-blue { border-top: none; }
 
 .stat-icon {
     margin-bottom: 0.5rem;

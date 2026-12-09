@@ -5,6 +5,7 @@ import { getSessions, saveStudentNotes } from '../api';
 import api from '../api';
 import { useToast } from '../context/ToastContext';
 import '../pages/Dashboard.css';
+import PageHeader from '../components/PageHeader';
 
 export default function SmartMicRemote() {
     const navigate = useNavigate();
@@ -148,15 +149,7 @@ export default function SmartMicRemote() {
 
     return (
         <div className="dashboard-container" style={{ maxWidth: 900, margin: '0 auto', padding: '24px 16px' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-                <button onClick={() => navigate(-1)} className="btn-secondary" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <ArrowLeft size={16} /> Back
-                </button>
-                <h1 style={{ fontSize: 22, margin: 0 }}>SmartMic</h1>
-                <span style={{ color: 'var(--text-secondary)', fontSize: 13 }}>
-                    Tələbənin danışıq cavabını yaz — AI transcribe edir — qeydlərə əlavə et
-                </span>
-            </div>
+            <PageHeader icon={Mic} title="SmartMic" subtitle="Type as the student speaks — AI transcribes and cleans it — push to their session notes" />
 
             <div style={{ marginBottom: 16 }}>
                 <label style={{ fontSize: 13, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>Session</label>

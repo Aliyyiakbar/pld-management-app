@@ -2,10 +2,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getMasterStudents, addMasterStudent, updateMasterStudent, deleteMasterStudent, bulkAddMasterStudents, deleteAllMasterStudents, getMajors, getRosterAbsenceCounts } from '../api';
-import { UserPlus, Trash2, Edit2, Check, X, Upload, Download, ArrowLeft, ShieldCheck, ShieldOff, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { UserPlus, Users, Trash2, Edit2, Check, X, Upload, Download, ArrowLeft, ShieldCheck, ShieldOff, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import './Students.css';
+import PageHeader from '../components/PageHeader';
 
 export default function Students() {
     const navigate = useNavigate();
@@ -237,13 +238,9 @@ export default function Students() {
 
     return (
         <div className="students-container">
+            <PageHeader icon={Users} title="Students" subtitle="Your roster — add, import and manage students across sessions" />
             <div className="students-header">
-                <div>
-                    <button onClick={() => navigate('/')} className="btn-back-premium">
-                        <ArrowLeft size={18} /> Back to Dashboard
-                    </button>
-                    <h1>Manage Students</h1>
-                </div>
+                <div></div>
                 <div className="import-wrapper">
                     <button onClick={handleDownloadCSV} className="btn btn-outline flex-center import-btn" disabled={students.length === 0}>
                         <Download size={20} className="upload-img" /> Download CSV

@@ -3,11 +3,11 @@
 
 :root {
   /* Brand Colors - Refined palette */
-  --color-primary: #D32F2F;
-  --color-primary-rgb: 211, 47, 47;
-  --color-primary-hover: #B71C1C;
-  --color-primary-light: rgba(211, 47, 47, 0.1);
-  --color-accent: #6366f1;
+  --color-primary: #e00040;
+  --color-primary-rgb: 224, 0, 64;
+  --color-primary-hover: #c00038;
+  --color-primary-light: rgba(224, 0, 64, 0.12);
+  --color-accent: #e00040;
   --color-success: #10b981;
   --color-warning: #f59e0b;
   --color-white: #FFFFFF;
@@ -60,18 +60,18 @@
 
 [data-theme='dark'] {
   /* Dark Mode - Richer, deeper tones */
-  --bg-app: #0f172a;
-  --bg-card: #1e293b;
-  --bg-input: #334155;
-  --text-main: #f1f5f9;
-  --text-secondary: #94a3b8;
-  --border-color: #334155;
+  --bg-app: #14161b;
+  --bg-card: #1c1f26;
+  --bg-input: #262a33;
+  --text-main: #f2f4f8;
+  --text-secondary: #9aa3b2;
+  --border-color: #2a2e38;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.25);
   --shadow-lg: 0 10px 20px rgba(0, 0, 0, 0.35);
 
   /* Sidebar - Dark Mode */
-  --sidebar-bg: #0f172a;
+  --sidebar-bg: #101216;
   --sidebar-text-primary: #f1f5f9;
   --sidebar-text-muted: #94a3b8;
   --sidebar-border: rgba(255, 255, 255, 0.05);

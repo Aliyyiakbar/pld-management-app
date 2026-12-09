@@ -3,9 +3,10 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { Link, useNavigate } from 'react-router-dom';
 import { getSessions, getJoinableSessions, joinSession, getAnnouncements, updateUserProfile } from '../api';
-import { Calendar, BookOpen, Clock, ChevronRight, Award, Brain, ChevronDown, ChevronUp, CheckCircle, BookMarked, Megaphone } from 'lucide-react';
+import { LayoutDashboard, Calendar, BookOpen, Clock, ChevronRight, Award, Brain, ChevronDown, ChevronUp, CheckCircle, BookMarked, Megaphone } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import './StudentDashboard.css';
+import PageHeader from '../components/PageHeader';
 
 export default function StudentDashboard() {
     const { user } = useAuth();
@@ -157,10 +158,7 @@ export default function StudentDashboard() {
     return (
         <div>
             {/* Welcome Banner */}
-            <div className="student-welcome-banner">
-                <h1>Welcome back, {user?.username}! 👋</h1>
-                <p className="student-welcome-subtitle">Ready for some peer learning? Here's your overview.</p>
-            </div>
+            <PageHeader icon={LayoutDashboard} title={`Welcome back, ${user?.username || ''}`} subtitle="Ready for some peer learning? Here's your overview." />
 
             {/* Stats Row */}
             <div className="student-stats-row">

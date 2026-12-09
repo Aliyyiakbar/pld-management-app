@@ -451,7 +451,7 @@
 
 /* Performance Overview Card */
 .performance-card {
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    background: var(--bg-card);
     border-radius: 20px;
     padding: 1.5rem;
     border: 1px solid rgba(255, 255, 255, 0.06);
@@ -554,7 +554,7 @@
 
 /* Ongoing Session Card */
 .ongoing-session-card {
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    background: var(--bg-card);
     border-radius: 20px;
     padding: 1.5rem;
     border: 1px solid rgba(255, 255, 255, 0.05);
@@ -670,7 +670,7 @@
 
 .stat-indicator.red,
 .stat-indicator.blue {
-    background: #1a3a6b;
+    background: rgba(224, 0, 64, 0.18);
 }
 
 .stat-indicator.yellow {
@@ -728,7 +728,7 @@
 
 /* Next Session Card */
 .next-session-card {
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    background: var(--bg-card);
     border-radius: 20px;
     padding: 1.5rem;
     border: 1px solid rgba(255, 255, 255, 0.05);
@@ -775,7 +775,7 @@
 }
 
 .info-row.muted {
-    color: #1a3320;
+    color: rgba(16, 185, 129, 0.15);
     font-size: 0.85rem;
 }
 
@@ -787,7 +787,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #1a3320;
+    background: rgba(16, 185, 129, 0.15);
 }
 
 .btn-view-calendar {

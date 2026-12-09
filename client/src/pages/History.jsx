@@ -1,12 +1,13 @@
 // client/src/pages/History.jsx
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FileText, Users, Calendar, ArrowRight, Trash2, ArrowLeft, Edit, X, Download } from 'lucide-react';
+import { FileText, Users, Calendar, ArrowRight, Trash2, ArrowLeft, Edit, X, Download, History as HistoryIcon } from 'lucide-react';
 import { getSessions, deleteSession, updateSession, getMajors, exportGradesCsv } from '../api';
 import { useConfirm } from '../context/ConfirmContext';
 import { useToast } from '../context/ToastContext';
 import { useAuth } from '../hooks/useAuth';
 import './History.css';
+import PageHeader from '../components/PageHeader';
 
 export default function History() {
     const { user } = useAuth();
@@ -103,14 +104,9 @@ export default function History() {
                 <ArrowLeft size={18} />
                 Back to Dashboard
             </button>
-            <div className="history-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
-                <div>
-                    <h1>PLD History</h1>
-                    <p>View all your past and ongoing PLD sessions</p>
-                </div>
+            <PageHeader icon={HistoryIcon} title="PLD History" subtitle="View all your past and ongoing PLD sessions">
                 <button
-                    className="btn-back-premium"
-                    style={{ marginTop: 4 }}
+                    className="btn-banner"
                     onClick={async () => {
                         try {
                             await exportGradesCsv();
@@ -123,7 +119,7 @@ export default function History() {
                 >
                     <Download size={16} /> Export grades (CSV)
                 </button>
-            </div>
+            </PageHeader>
 
             <div className="history-filters">
                 <button

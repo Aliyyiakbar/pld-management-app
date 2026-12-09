@@ -2,7 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { getSessions } from '../api';
 import { useNavigate, Link } from 'react-router-dom';
-import { ArrowLeft, BookOpen, Clock, Calendar, ChevronDown, ChevronUp, Award } from 'lucide-react';
+import { FileText, ArrowLeft, BookOpen, Clock, Calendar, ChevronDown, ChevronUp, Award } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 
 export default function StudentReportsPage() {
     const { user } = useAuth();
@@ -61,10 +62,7 @@ export default function StudentReportsPage() {
                     >
                         <ArrowLeft size={16} style={{ marginRight: '0.5rem' }} /> Back to Dashboard
                     </button>
-                    <h1>My Reports</h1>
-                    <p style={{ color: 'var(--text-secondary)', marginTop: '0.5rem' }}>
-                        Performance feedback and grading from your PLD sessions.
-                    </p>
+                    <PageHeader icon={FileText} title="My Reports" subtitle="Performance feedback and grading from your PLD sessions" />
                 </div>
             </div>
 

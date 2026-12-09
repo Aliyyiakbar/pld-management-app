@@ -4,6 +4,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { Trophy, Award, Users, TrendingUp, GraduationCap, ArrowLeft } from 'lucide-react';
 import './Leaderboard.css';
+import PageHeader from '../components/PageHeader';
 
 const Leaderboard = () => {
     const navigate = useNavigate();
@@ -97,38 +98,19 @@ const Leaderboard = () => {
                 <ArrowLeft size={18} /> Back to Dashboard
             </button>
             {/* Header */}
-            <div className="leaderboard-header-card">
-                <div className="leaderboard-header-title">
-                    <Trophy size={40} color="#FFD700" className="trophy-icon" />
-                    <h1>{selectedMajor} Leaderboard</h1>
-                    <Trophy size={40} color="#FFD700" className="trophy-icon" />
-                </div>
-                <p>Ranking students by their average PLD performance</p>
-
-                {/* Major Selector for mentors and admins */}
+            <PageHeader icon={Trophy} title={`${selectedMajor} Leaderboard`} subtitle="Ranking students by their average PLD performance">
                 {availableMajors.length > 0 && (
-                    <div className="major-selector">
-                        <GraduationCap size={18} />
-                        <select
-                            value={selectedMajor}
-                            onChange={(e) => setSelectedMajor(e.target.value)}
-                            className="major-select"
-                        >
-                            {availableMajors.map(m => (
-                                <option key={m} value={m}>{m}</option>
-                            ))}
-                        </select>
-                    </div>
+                    <select
+                        value={selectedMajor}
+                        onChange={(e) => setSelectedMajor(e.target.value)}
+                        className="major-select banner-select"
+                    >
+                        {availableMajors.map(m => (
+                            <option key={m} value={m}>{m}</option>
+                        ))}
+                    </select>
                 )}
-
-                {/* Student info */}
-                {user?.role === 'student' && selectedMajor && (
-                    <div className="major-badge-display">
-                        <GraduationCap size={16} />
-                        <span>{selectedMajor}</span>
-                    </div>
-                )}
-            </div>
+            </PageHeader>
 
             {/* Stats Summary */}
             <div className="leaderboard-stats-grid">

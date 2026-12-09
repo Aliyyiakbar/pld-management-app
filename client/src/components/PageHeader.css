@@ -1,0 +1,98 @@
+.page-banner {
+    background: linear-gradient(120deg, #e00040 0%, #b8002f 60%, #8f0026 100%);
+    border-radius: 14px;
+    padding: 1.4rem 1.8rem;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 4px 18px rgba(224, 0, 64, 0.25);
+}
+
+.page-banner-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+}
+
+.page-banner-icon {
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.page-banner-title {
+    color: #fff;
+    font-size: 1.55rem;
+    font-weight: 700;
+    margin: 0;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+}
+
+.page-banner-subtitle {
+    color: rgba(255, 255, 255, 0.82);
+    font-size: 0.92rem;
+    margin: 0.25rem 0 0 0;
+}
+
+.page-banner-actions {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+}
+
+/* buttons placed inside the banner inherit a glassy look */
+.page-banner-actions .btn,
+.page-banner-actions button {
+    white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+    .page-banner { padding: 1.1rem 1.2rem; }
+    .page-banner-title { font-size: 1.25rem; }
+    .page-banner-icon { width: 42px; height: 42px; }
+}
+
+/* glassy button inside the crimson banner */
+.btn-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    padding: 0.55rem 1rem;
+    border-radius: 9px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+.btn-banner:hover {
+    background: rgba(255, 255, 255, 0.24);
+}
+
+/* banner always spans the full width of any grid it's placed in */
+.top-cards-grid > .page-banner,
+.page-banner {
+    grid-column: 1 / -1;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.banner-select {
+    background: rgba(0, 0, 0, 0.25);
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 8px;
+    padding: 0.45rem 0.7rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+.banner-select option {
+    color: #1c1f26;
+}

@@ -6,6 +6,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import './Workshops.css';
+import PageHeader from '../components/PageHeader';
 
 export default function Workshops() {
     const { user } = useAuth();
@@ -179,12 +180,8 @@ export default function Workshops() {
 
     return (
         <div className="workshops-container">
+            <PageHeader icon={Code} title="Workshops" subtitle="Collaborative live coding sessions" />
             <div className="workshops-header">
-                <h1 className="workshops-title">
-                    <Code size={30} color="var(--color-primary)" />
-                    Interactive Workshops
-                </h1>
-                
                 <div className="workshops-actions">
                     <button 
                         onClick={fetchData} 

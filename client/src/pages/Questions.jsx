@@ -5,6 +5,7 @@ import { getQuestionSets, addQuestionSet, deleteQuestionSet, deleteAllQuestionSe
 import { HelpCircle, Trash2, Plus, X, BookOpen, AlertCircle, RefreshCw, FileText, Upload, Edit3, ArrowLeft, Share2, Folder, ChevronRight } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
+import PageHeader from '../components/PageHeader';
 
 export default function Questions() {
     const navigate = useNavigate();
@@ -292,9 +293,8 @@ export default function Questions() {
                         <ArrowLeft size={18} />
                         {selectedMajorView ? 'Back to Majors' : (fromSessionCreation ? 'Back to Session' : 'Back to Dashboard')}
                     </button>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                        <HelpCircle size={32} color="var(--color-primary)" />
-                        <h1>{selectedMajorView ? `${selectedMajorView} Questions` : 'Question Bank'}</h1>
+                    <div style={{ flex: 1 }}>
+                        <PageHeader icon={HelpCircle} title={selectedMajorView ? `${selectedMajorView} Questions` : 'Question Bank'} subtitle="Create and manage question sets for your sessions" />
                     </div>
                 </div>
             </div>

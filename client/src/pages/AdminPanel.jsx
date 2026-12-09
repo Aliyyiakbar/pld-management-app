@@ -5,6 +5,7 @@ import { getAdminUsers, deleteUserAccount, updateUserRole, getMajors, addMajor, 
 import { Shield, Trash2, User, Key, LogOut, ArrowLeft, Plus, Folder } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
+import PageHeader from '../components/PageHeader';
 
 const AdminPanel = () => {
     const navigate = useNavigate();
@@ -116,22 +117,14 @@ const AdminPanel = () => {
 
     return (
         <div className="container" style={{ padding: '2rem 0' }}>
-            <div className="flex-between" style={{ marginBottom: '2rem' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-                    <div style={{ background: 'var(--color-primary)', padding: '0.5rem', borderRadius: '8px' }}>
-                        <Shield size={24} color="white" />
-                    </div>
-                    <h1>Admin Panel</h1>
-                </div>
-                <div style={{ display: 'flex', gap: '1rem' }}>
-                    <button className="btn btn-outline" onClick={() => { setIsAuthenticated(false); sessionStorage.removeItem('adminAuth'); }}>
-                        <LogOut size={18} style={{ marginRight: '0.5rem' }} /> Logout
-                    </button>
-                    <button className="btn btn-primary" onClick={() => navigate('/')}>
-                        Dashboard
-                    </button>
-                </div>
-            </div>
+            <PageHeader icon={Shield} title="Admin Panel" subtitle="Manage users, roles and majors">
+                <button className="btn-banner" onClick={() => { setIsAuthenticated(false); sessionStorage.removeItem('adminAuth'); }}>
+                    <LogOut size={16} /> Logout
+                </button>
+                <button className="btn-banner" onClick={() => navigate('/')}>
+                    Dashboard
+                </button>
+            </PageHeader>
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
                 <div style={{ padding: '1.5rem', background: 'var(--bg-app)', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                     <h2 style={{ margin: 0, fontSize: '1.2rem' }}>User Accounts ({users.length})</h2>

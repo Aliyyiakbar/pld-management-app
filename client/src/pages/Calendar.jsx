@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Calendar as CalendarIcon, Clock, Users, ArrowRight, Plus, ArrowLeft } from 'lucide-react';
 import { getSessions } from '../api';
 import './Calendar.css';
+import PageHeader from '../components/PageHeader';
 
 export default function Calendar() {
     const navigate = useNavigate();
@@ -108,17 +109,13 @@ export default function Calendar() {
             <button className="btn-back-premium" onClick={() => navigate('/')}>
                 <ArrowLeft size={18} /> Back to Dashboard
             </button>
-            <div className="calendar-header-main">
-                <div className="header-left">
-                    <CalendarIcon size={28} className="header-icon" />
-                    <h1>Session Calendar</h1>
-                </div>
+            <PageHeader icon={CalendarIcon} title="Calendar" subtitle="Track your sessions, workshops and deadlines">
                 <div className="calendar-nav">
                     <button onClick={prevMonth} className="nav-btn"><ChevronLeft size={20} /></button>
                     <span className="current-month">{monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}</span>
                     <button onClick={nextMonth} className="nav-btn"><ChevronRight size={20} /></button>
                 </div>
-            </div>
+            </PageHeader>
 
             <div className="calendar-grid-container">
                 <div className="calendar-main-card">

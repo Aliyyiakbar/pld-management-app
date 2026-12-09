@@ -121,7 +121,7 @@
 
 /* ===== AI Practice Banner ===== */
 .student-ai-banner {
-    background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+    background: var(--bg-card);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 20px;
     padding: 1.5rem 2rem;

@@ -7,6 +7,7 @@ import { useConfirm } from '../context/ConfirmContext';
 import { getAnnouncements, createAnnouncement, deleteAnnouncement, getMasterStudents } from '../api';
 import { useNavigate } from 'react-router-dom';
 import './Announcements.css';
+import PageHeader from '../components/PageHeader';
 
 function formatDate(dateStr) {
     const d = new Date(dateStr);
@@ -105,13 +106,7 @@ export default function Announcements() {
 
     return (
         <div className="announcements-container">
-            <div className="announcements-header">
-                <button onClick={() => navigate(isMentor ? '/' : '/student-dashboard')} className="btn-back-premium">
-                    <ArrowLeft size={18} /> Back to Dashboard
-                </button>
-                <Megaphone size={24} style={{ color: '#ef4444' }} />
-                <h1>Announcements</h1>
-            </div>
+            <PageHeader icon={Megaphone} title="Announcements" subtitle="News and updates for your cohort" />
 
             {/* Mentor composer */}
             {isMentor && (

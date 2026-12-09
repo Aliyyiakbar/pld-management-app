@@ -2,12 +2,13 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
-import { Plus, Users, ArrowRight, Trash2, Calendar, MoreHorizontal, FileText, X, Upload, Clock, HelpCircle, Shuffle } from 'lucide-react';
+import { LayoutDashboard, Plus, Users, ArrowRight, Trash2, Calendar, MoreHorizontal, FileText, X, Upload, Clock, HelpCircle, Shuffle } from 'lucide-react';
 import { getSessions, createSession, deleteSession, getMasterStudents, getQuestionSets, deleteAllSessions, getMajors, getRosterAbsenceCounts } from '../api';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
 import RandomSessionModal from '../components/RandomSessionModal';
 import './Dashboard.css';
+import PageHeader from '../components/PageHeader';
 
 export default function Dashboard() {
     const { user } = useAuth();
@@ -536,29 +537,23 @@ export default function Dashboard() {
                 <>
                     {/* Top Cards Row */}
                     <div className="top-cards-grid">
-                        {/* Welcome Card */}
-                        <div className="welcome-card">
-                            <span className="welcome-label">Dashboard</span>
-                            <h1 className="welcome-title">Welcome</h1>
-                            <p className="welcome-subtitle">{user?.username || 'Mentor'}</p>
-                            <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
-                                <button
-                                    className="btn-new-pld-welcome"
-                                    onClick={() => setShowCreate(true)}
-                                >
-                                    <Plus size={18} />
-                                    New PLD Session
-                                </button>
-                                <button
-                                    className="btn-new-pld-welcome"
-                                    style={{ background: 'rgba(0,0,0,0.35)' }}
-                                    onClick={() => setShowRandom(true)}
-                                >
-                                    <Shuffle size={18} />
-                                    Create Random
-                                </button>
-                            </div>
-                        </div>
+                        {/* Welcome Banner */}
+                        <PageHeader icon={LayoutDashboard} title="Dashboard" subtitle={`Welcome back, ${user?.username || 'Mentor'}`}>
+                            <button
+                                className="btn-banner"
+                                onClick={() => setShowCreate(true)}
+                            >
+                                <Plus size={18} />
+                                New PLD Session
+                            </button>
+                            <button
+                                className="btn-banner"
+                                onClick={() => setShowRandom(true)}
+                            >
+                                <Shuffle size={18} />
+                                Create Random
+                            </button>
+                        </PageHeader>
 
                         {/* Performance Overview Card */}
                         <div className="performance-card">

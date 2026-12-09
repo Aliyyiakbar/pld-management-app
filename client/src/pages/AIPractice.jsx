@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { generatePracticeQuestions, evaluatePracticeAnswer } from '../services/aiService';
 import { Brain, Send, ChevronRight, CheckCircle2, XCircle, Info, RefreshCcw, Trophy } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
+import PageHeader from '../components/PageHeader';
 
 const AIPractice = () => {
     const navigate = useNavigate();
@@ -87,6 +88,7 @@ const AIPractice = () => {
     if (step === 'config') {
         return (
             <div className="container" style={{ maxWidth: '600px', padding: '2rem 0' }}>
+                <PageHeader icon={Brain} title="AI Practice" subtitle="Test your knowledge on any topic with AI-generated questions" />
                 <div className="card" style={{ textAlign: 'center' }}>
                     <div style={{
                         width: '64px',
@@ -100,7 +102,6 @@ const AIPractice = () => {
                     }}>
                         <Brain size={32} color="var(--color-primary)" />
                     </div>
-                    <h1 style={{ marginBottom: '0.5rem' }}>AI Practice Mode</h1>
                     <p style={{ color: 'var(--text-secondary)', marginBottom: '2rem' }}>
                         Test your knowledge on any topic with AI.
                     </p>

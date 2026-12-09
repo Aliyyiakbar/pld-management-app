@@ -3,9 +3,10 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
 import { getUserProfile, updateUserProfile, updateAvatar, changePassword, getMajors } from '../api';
-import { User, Mail, Lock, Shield, Camera, Trash2, Save, X, Key, AlertCircle, CheckCircle2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
+import { Settings, User, Mail, Lock, Shield, Camera, Trash2, Save, X, Key, AlertCircle, CheckCircle2, ArrowLeft, Eye, EyeOff } from 'lucide-react';
 import { useConfirm } from '../context/ConfirmContext';
 import './Profile.css';
+import PageHeader from '../components/PageHeader';
 
 export default function Profile() {
     const { user, accessToken, login } = useAuth();
@@ -188,10 +189,7 @@ export default function Profile() {
                 <span>Back to Dashboard</span>
             </button>
 
-            <div className="profile-header">
-                <h1>Account Settings</h1>
-                <p>Manage your profile and account preferences</p>
-            </div>
+            <PageHeader icon={Settings} title="Account Settings" subtitle="Manage your profile and account preferences" />
 
             {avatarMsg.text && (
                 <div className={`profile-alert ${avatarMsg.type}`}>

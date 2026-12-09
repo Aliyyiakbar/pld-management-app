@@ -308,7 +308,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #1a3a6b;
+    background: rgba(224, 0, 64, 0.18);
 }
 
 .stat-dot.yellow {
@@ -378,7 +378,7 @@
     align-items: center;
     gap: 0.5rem;
     margin-bottom: 1.25rem;
-    color: #1a3320;
+    color: rgba(16, 185, 129, 0.15);
     font-size: 0.9rem;
 }
 
@@ -386,7 +386,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #1a3320;
+    background: rgba(16, 185, 129, 0.15);
 }
 
 .btn-calendar {
