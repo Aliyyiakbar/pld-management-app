@@ -127,7 +127,27 @@ function isRetryableFailure(error) {
  * Ask the AI. Tries OpenRouter primary + fallbacks first, then Gemini
  * primary + fallbacks. Throws if everything fails. Never returns fake text.
  */
+function demoModeActive() {
+    // Canned responses only when explicitly in demo mode AND no real key is
+    // configured — a real key always wins, so evaluators see true AI output.
+    if (process.env.PLD_DEMO_MODE !== '1') return false;
+    return !process.env.OPENROUTER_API_KEY && !process.env.GEMINI_API_KEY && !process.env.GOOGLE_API_KEY;
+}
+
+function demoResponse(prompt) {
+    return '[DEMO AI — no API key configured]\n\n'
+        + 'This is a canned response shown because the server runs in demo mode.\n\n'
+        + 'What the real AI would do here:\n'
+        + '- Analyze the submission for correctness, edge cases and complexity\n'
+        + '- Give actionable feedback per student with concrete improvement hints\n'
+        + '- Adapt tone and depth to the mentor\'s rubric\n\n'
+        + 'Set OPENROUTER_API_KEY or GEMINI_API_KEY to enable live AI output.\n\n'
+        + 'Echo of the request (first 200 chars): ' + String(prompt).slice(0, 200);
+}
+
 async function askAI(prompt, systemPrompt = '', options = {}) {
+    if (demoModeActive()) return demoResponse(prompt);
+
     const fetchImpl = options.fetchImpl || globalThis.fetch;
     if (!fetchImpl) throw new Error('No fetch implementation available');
 
