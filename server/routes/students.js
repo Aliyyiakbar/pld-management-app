@@ -50,7 +50,7 @@ async function checkDiscordMembership(discordClient, discordUsername) {
  *       200:
  *         description: Array of students
  */
-router.get('/', async (req, res) => {
+router.get('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const students = await studentModel.getStudents(req.user.id);
 
