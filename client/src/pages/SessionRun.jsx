@@ -412,7 +412,12 @@ export default function SessionRun() {
     };
 
     const handleSendAllToDiscord = async () => {
-        const isConfirmed = await confirm("Are you sure you want to send feedback to ALL students via Discord?");
+        const present = (session?.students || []).filter((s) => s.status !== 'absent');
+        const missing = present.filter((s) => !(s.result || results[s.id]));
+        const warn = missing.length > 0
+            ? `\n\n⚠️ ${missing.length} student(s) have no feedback yet (${missing.map((s) => s.name).join(', ')}) — they will receive NOTHING. Generate reports first?`
+            : '';
+        const isConfirmed = await confirm("Are you sure you want to send feedback to ALL students via Discord?" + warn);
         if (!isConfirmed) return;
 
         setGenerating(true);
