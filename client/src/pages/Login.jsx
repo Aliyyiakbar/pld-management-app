@@ -48,7 +48,7 @@ export default function Login() {
           navigate(from, { replace: true });
       }
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.error || err.message);
     } finally {
       setLoading(false);
     }
@@ -64,7 +64,7 @@ export default function Login() {
       setMessage(res.message);
       setMode("perform-reset");
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.error || err.message);
     } finally {
       setLoading(false);
     }
@@ -90,7 +90,7 @@ export default function Login() {
         setMessage("Now login with your new password");
       }, 2000);
     } catch (err) {
-      setError(err.message);
+      setError(err.response?.data?.error || err.message);
     } finally {
       setLoading(false);
     }
