@@ -15,6 +15,9 @@ exports.getUsers = async (req, res) => {
 exports.removeUser = async (req, res) => {
     try {
         const { id } = req.params;
+        if (id === req.user?.id) {
+            return res.status(400).json({ error: 'You cannot delete your own admin account' });
+        }
         await deleteUser(id);
         res.json({ success: true, message: 'User deleted successfully' });
     } catch (err) {

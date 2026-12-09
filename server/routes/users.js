@@ -80,6 +80,9 @@ router.get('/admin', requireRole('admin'), async (req, res) => {
  */
 router.delete('/admin/:id', requireRole('admin'), async (req, res) => {
     try {
+        if (req.params.id === req.user?.id) {
+            return res.status(400).json({ error: 'You cannot delete your own admin account' });
+        }
         await userModel.deleteUser(req.params.id);
         res.json({ success: true });
     } catch (err) {
