@@ -80,6 +80,12 @@ function loadSessionsRouterWithMocks() {
                     return res.status(403).json({ error: 'Forbidden' });
                 }
                 return next();
+            },
+            requireSessionMemberOrMentor: (req, res, next) => {
+                if (req.user?.id === 'mentor-owner' || req.user?.id === 'student-1') {
+                    return next();
+                }
+                return res.status(403).json({ error: 'Forbidden' });
             }
         }
     };
@@ -129,7 +135,8 @@ async function testSessionMutationOwnership() {
         ['POST', '/api/sessions/session-1/students/student-1/send'],
         ['POST', '/api/sessions/session-1/send-all'],
         ['DELETE', '/api/sessions/session-1'],
-        ['POST', '/api/sessions/session-1/end']
+        ['POST', '/api/sessions/session-1/end'],
+        ['DELETE', '/api/sessions/session-1/students/student-1']
     ];
 
     for (const [method, routePath, body] of mutationEndpoints) {
@@ -151,6 +158,22 @@ async function testReadAndJoinAccessSemantics() {
     assert.equal(joinStatus, 200);
 }
 
+async function testMemberBoundaries() {
+    const router = loadSessionsRouterWithMocks();
+
+    const outsiderRead = await makeRequest(router, 'GET', '/api/sessions/session-1', 'mentor-other');
+    assert.equal(outsiderRead, 403, 'non-member mentor must not read another mentor\'s session');
+
+    const outsiderSubmit = await makeRequest(router, 'POST', '/api/sessions/session-1/students/student-1/submit-code', 'mentor-other', { code: 'x' });
+    assert.equal(outsiderSubmit, 403, 'non-member must not submit code');
+
+    const memberSubmit = await makeRequest(router, 'POST', '/api/sessions/session-1/students/student-1/submit-code', 'student-member', { code: 'x' });
+    assert.equal(memberSubmit, 200, 'session member may submit code');
+
+    const outsiderWorkshop = await makeRequest(router, 'PUT', '/api/sessions/session-1/workshop-code', 'mentor-other', { code: 'x' });
+    assert.equal(outsiderWorkshop, 403, 'non-member must not edit shared workshop code');
+}
+
 async function testMentorOnlyActions() {
     const router = loadSessionsRouterWithMocks();
 
@@ -170,6 +193,7 @@ async function testMentorOnlyActions() {
 async function run() {
     await testSessionMutationOwnership();
     await testReadAndJoinAccessSemantics();
+    await testMemberBoundaries();
     await testMentorOnlyActions();
 }
 

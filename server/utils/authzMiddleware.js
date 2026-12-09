@@ -10,6 +10,15 @@ function requireRole(role) {
     };
 }
 
+function requireAnyRole(...roles) {
+    return (req, res, next) => {
+        if (!req.user || !roles.includes(req.user.role)) {
+            return res.status(403).json({ error: 'Forbidden' });
+        }
+        return next();
+    };
+}
+
 function extractSessionId(req) {
     return req?.params?.sessionId
         || req?.params?.id
@@ -145,6 +154,7 @@ async function requireChatAccess(req, res, next) {
 
 module.exports = {
     requireRole,
+    requireAnyRole,
     resolveSessionAccess,
     requireSessionMemberOrMentor,
     requireSessionMentorOwner,

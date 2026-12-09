@@ -4,6 +4,7 @@ const router = express.Router();
 const announcementModel = require('../models/announcementModel');
 const studentModel = require('../models/studentModel');
 const authMiddleware = require('../utils/authMiddleware');
+const { requireAnyRole } = require('../utils/authzMiddleware');
 
 router.use(authMiddleware);
 
@@ -44,7 +45,7 @@ router.use(authMiddleware);
  *         description: Announcement created
  */
 // POST /api/announcements — mentor creates announcement
-router.post('/', async (req, res) => {
+router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { title, message, target, recipientDiscords } = req.body;
         if (!title || !message || !target) {
@@ -186,7 +187,7 @@ router.get('/', async (req, res) => {
  *         description: Announcement deleted
  */
 // DELETE /api/announcements/:id — mentor deletes their announcement
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         await announcementModel.deleteAnnouncement(req.params.id);
         res.json({ success: true });
@@ -231,7 +232,7 @@ router.delete('/:id', async (req, res) => {
  *         description: Target groups notified
  */
 // POST /api/announcements/notify-groups — creates sessions + sends personalized group notifications
-router.post('/notify-groups', async (req, res) => {
+router.post('/notify-groups', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { groups, topicIds, groupTimes, scheduledDates } = req.body;
         if (!Array.isArray(groups) || groups.length === 0) {

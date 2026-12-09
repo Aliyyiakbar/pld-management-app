@@ -4,6 +4,7 @@ const router = express.Router();
 const studentModel = require('../models/studentModel');
 const userModel = require('../models/userModel');
 const authMiddleware = require('../utils/authMiddleware');
+const { requireAnyRole } = require('../utils/authzMiddleware');
 
 router.use(authMiddleware);
 
@@ -100,7 +101,7 @@ router.get('/', async (req, res) => {
  *         description: Student added
  */
 // POST / — add a single student and auto-verify via Discord bot
-router.post('/', async (req, res) => {
+router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { name, discord, major } = req.body;
         const student = await studentModel.addStudent(req.user.id, name, discord, major);
@@ -144,7 +145,7 @@ router.post('/', async (req, res) => {
  *         description: Students added
  */
 // POST /bulk — bulk add students and auto-verify via Discord bot
-router.post('/bulk', async (req, res) => {
+router.post('/bulk', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { students } = req.body;
         if (!Array.isArray(students)) {
@@ -198,7 +199,7 @@ router.post('/bulk', async (req, res) => {
  *       200:
  *         description: Student updated
  */
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const student = await studentModel.updateStudent(req.params.id, req.body);
         res.json(student);
@@ -230,7 +231,7 @@ router.put('/:id', async (req, res) => {
  *       200:
  *         description: Students deleted
  */
-router.delete('/all', async (req, res) => {
+router.delete('/all', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { ids } = req.body;
         if (!Array.isArray(ids) || ids.length === 0) {
@@ -261,7 +262,7 @@ router.delete('/all', async (req, res) => {
  *       200:
  *         description: Student deleted
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         await studentModel.deleteStudent(req.params.id);
         res.json({ success: true });

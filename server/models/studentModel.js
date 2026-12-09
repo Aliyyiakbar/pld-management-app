@@ -1,6 +1,6 @@
 // server/models/studentModel.js
 const { supabase } = require('./db');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 
 async function getStudents(mentorId) {
     const [studentsResult, mentorsResult] = await Promise.all([

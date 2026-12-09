@@ -1,6 +1,6 @@
 // server/models/majorModel.js
 const { supabase } = require('./db');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 
 async function getMajors() {
     const { data, error } = await supabase.from('majors').select('*').order('name');

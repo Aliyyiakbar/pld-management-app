@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 const majorModel = require('../models/majorModel');
 const authMiddleware = require('../utils/authMiddleware');
+const { requireAnyRole } = require('../utils/authzMiddleware');
 
 /**
  * @swagger
@@ -51,7 +52,7 @@ router.get('/', async (req, res) => {
  *       200:
  *         description: Major added
  */
-router.post('/', authMiddleware, async (req, res) => {
+router.post('/', authMiddleware, requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { name } = req.body;
         if (!name) return res.status(400).json({ error: 'Major name is required' });
@@ -82,7 +83,7 @@ router.post('/', authMiddleware, async (req, res) => {
  *       200:
  *         description: Major deleted
  */
-router.delete('/:id', authMiddleware, async (req, res) => {
+router.delete('/:id', authMiddleware, requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         await majorModel.deleteMajor(req.params.id);
         res.json({ success: true });

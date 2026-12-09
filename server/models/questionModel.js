@@ -1,6 +1,6 @@
 // server/models/questionModel.js
 const { supabase } = require('./db');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 
 async function getQuestionSets(mentorId) {
     const { data, error } = await supabase.from('questions').select('*').or(`mentorId.eq.${mentorId},sharedWith.cs.{${mentorId}}`);

@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
 const { createUser, findUserByUsername, findUserByDiscordId, updateUserPassword } = require('../models/userModel');
 const { createRefreshToken, findRefreshToken, revokeRefreshToken, revokeFamily } = require('../models/refreshTokenModel');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 const { verifications } = require('../index'); 
 const { getJwtSecret } = require('../utils/jwtSecret');
 const crypto = require('crypto');
@@ -484,7 +484,7 @@ exports.discordCallback = async (req, res) => {
                         .eq('id', existingStudent.id);
                 } else {
                     // Insert them into the roster so they appear in "Manage Students"
-                    const { v4: uuidv4 } = require('uuid');
+                    const { randomUUID: uuidv4 } = require('crypto');
                     await supabase.from('students').insert([{
                         id: uuidv4(),
                         mentorId: null,

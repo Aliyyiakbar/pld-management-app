@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 const questionModel = require('../models/questionModel');
 const authMiddleware = require('../utils/authMiddleware');
+const { requireAnyRole } = require('../utils/authzMiddleware');
 
 router.use(authMiddleware);
 
@@ -61,7 +62,7 @@ router.get('/', async (req, res) => {
  *       200:
  *         description: Question set created
  */
-router.post('/', async (req, res) => {
+router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { topic, questions, major } = req.body;
         if (!topic || !questions || !Array.isArray(questions)) {
@@ -105,7 +106,7 @@ router.post('/', async (req, res) => {
  *       200:
  *         description: Question set updated
  */
-router.put('/:id', async (req, res) => {
+router.put('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const set = await questionModel.updateQuestionSet(req.params.id, req.body);
         res.json(set);
@@ -143,7 +144,7 @@ router.put('/:id', async (req, res) => {
  *       200:
  *         description: Question set shared
  */
-router.put('/:id/share', async (req, res) => {
+router.put('/:id/share', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         const { targetMentorIds } = req.body;
         if (!Array.isArray(targetMentorIds)) {
@@ -168,7 +169,7 @@ router.put('/:id/share', async (req, res) => {
  *       200:
  *         description: All sets deleted
  */
-router.delete('/all', async (req, res) => {
+router.delete('/all', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         await questionModel.deleteAllQuestionSets(req.user.id);
         res.json({ success: true });
@@ -195,7 +196,7 @@ router.delete('/all', async (req, res) => {
  *       200:
  *         description: Question set deleted
  */
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
     try {
         await questionModel.deleteQuestionSet(req.params.id);
         res.json({ success: true });

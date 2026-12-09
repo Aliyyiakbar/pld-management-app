@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 const sessionController = require('../controllers/sessionController');
 const authMiddleware = require('../utils/authMiddleware');
-const { requireRole, requireSessionMentorOwner } = require('../utils/authzMiddleware');
+const { requireRole, requireSessionMentorOwner, requireSessionMemberOrMentor } = require('../utils/authzMiddleware');
 
 router.use(authMiddleware);
 
@@ -201,7 +201,7 @@ router.post('/:id/students', requireSessionMentorOwner, sessionController.addStu
  *       200:
  *         description: OK
  */
-router.get('/:id', sessionController.getSession);
+router.get('/:id', requireSessionMemberOrMentor, sessionController.getSession);
 
 /**
  * @swagger
@@ -246,7 +246,7 @@ router.put('/:id', requireSessionMentorOwner, sessionController.updateSession);
  *       200:
  *         description: OK
  */
-router.delete('/:sessionId/students/:studentId', sessionController.removeStudent);
+router.delete('/:sessionId/students/:studentId', requireSessionMentorOwner, sessionController.removeStudent);
 
 /**
  * @swagger
@@ -547,7 +547,7 @@ router.post('/:id/end', requireSessionMentorOwner, sessionController.endSession)
  *       500:
  *         description: Server error
  */
-router.post('/:sessionId/students/:studentId/submit-code', sessionController.submitCode);
+router.post('/:sessionId/students/:studentId/submit-code', requireSessionMemberOrMentor, sessionController.submitCode);
 
 /**
  * @swagger
@@ -693,6 +693,6 @@ router.get('/stats/leaderboard', sessionController.getLeaderboard);
  *       500:
  *         description: Server error
  */
-router.put('/:id/workshop-code', sessionController.updateWorkshopCode);
+router.put('/:id/workshop-code', requireSessionMemberOrMentor, sessionController.updateWorkshopCode);
 
 module.exports = router;

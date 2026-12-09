@@ -9,7 +9,6 @@
     },
     "dependencies": {
         "@google/generative-ai": "^0.24.1",
-        "@openrouter/sdk": "^0.9.11",
         "@supabase/supabase-js": "^2.97.0",
         "axios": "^1.13.5",
         "bcryptjs": "^2.4.3",
@@ -21,8 +20,7 @@
         "jsonwebtoken": "^9.0.2",
         "lowdb": "^1.0.0",
         "swagger-jsdoc": "^6.2.8",
-        "swagger-ui-express": "^5.0.1",
-        "uuid": "^13.0.0"
+        "swagger-ui-express": "^5.0.1"
     },
     "devDependencies": {
         "nodemon": "^3.0.1"

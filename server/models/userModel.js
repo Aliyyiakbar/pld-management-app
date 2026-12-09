@@ -1,6 +1,6 @@
 // server/models/userModel.js
 const { supabase } = require('./db');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 
 async function createUser(username, password, discordId, role = 'student', major = '', firstName = '', lastName = '') {
     const user = {

@@ -1,6 +1,6 @@
 // server/models/chatModel.js
 const { supabase } = require('./db');
-const { v4: uuidv4 } = require('uuid');
+const { randomUUID: uuidv4 } = require('crypto');
 
 async function getChatHistory(sessionId, studentId) {
     const { data: chat, error } = await supabase

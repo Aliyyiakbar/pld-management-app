@@ -33,11 +33,7 @@ async function sendDiscordDM(discordClient, username, message) {
         }
 
         if (targetUser) {
-            if (typeof message === 'object' && message.embeds) {
-                await targetUser.send(message);
-            } else {
-                await targetUser.send(message);
-            }
+            await targetUser.send(message);
             console.log(`[Cron] DM sent successfully to ${targetUser.tag}`);
             return true;
         }
@@ -159,7 +155,17 @@ function startCronJob(discordClient) {
                         .setFooter({ text: 'Get ready to join!' })
                         .setTimestamp();
 
+                    const reminderText = [
+                        '👥 **PLD Session Reminder**',
+                        `Hey **${student.name}**! Your PLD session **"${session.groupName}"** is starting soon (in about 5 minutes)!`,
+                        `⏰ **Time:** ${timeDisplay || 'Starting now'}`,
+                        `**Teammates:** ${teammatesStr}`,
+                        '',
+                        'Get ready to join!'
+                    ].join('\n');
+
                     await sendDiscordDM(discordClient, student.discord, { 
+                        content: reminderText,
                         embeds: [reminderEmbed],
                         files: files.length > 0 ? files : undefined
                     });

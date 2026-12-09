@@ -9,7 +9,7 @@ const supabase = createClient(
 async function testInsert() {
     console.log("Testing insert with mentorId null...");
     const { error } = await supabase.from('students').insert([{
-        id: require('uuid').v4(),
+        id: require('crypto').randomUUID(),
         mentorId: null,
         name: 'Test Student',
         discord: 'testuser',
