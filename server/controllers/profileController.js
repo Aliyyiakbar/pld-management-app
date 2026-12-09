@@ -23,15 +23,11 @@ exports.updateProfile = async (req, res) => {
         if (username !== undefined && !username.trim()) {
             return res.status(400).json({ error: 'Username cannot be empty if provided' });
         }
-        if (discordId !== undefined && !discordId.trim()) {
-            return res.status(400).json({ error: 'Discord ID cannot be empty if provided' });
-        }
 
         const updates = {};
         if (username !== undefined) updates.username = username;
         if (firstName !== undefined) updates.firstName = firstName;
         if (lastName !== undefined) updates.lastName = lastName;
-        if (discordId !== undefined) updates.discordId = discordId;
         if (major !== undefined) updates.major = major;
         if (pldDay !== undefined) updates.pld_day = pldDay;
         if (pldTime !== undefined) updates.pld_time = pldTime;

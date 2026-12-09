@@ -108,6 +108,27 @@ export default function Landing() {
                 </div>
             </section>
 
+            <section className="landing-how">
+                <h2>Up and running in three steps</h2>
+                <div className="landing-steps">
+                    <div className="landing-step">
+                        <span className="landing-step-num">1</span>
+                        <h3>Verify with Discord</h3>
+                        <p>A code lands in your DMs. Your role — student or mentor — is detected automatically from server roles.</p>
+                    </div>
+                    <div className="landing-step">
+                        <span className="landing-step-num">2</span>
+                        <h3>Declare your major</h3>
+                        <p>Pick your major and weekly PLD slot. You are matched into the right sessions with zero admin work.</p>
+                    </div>
+                    <div className="landing-step">
+                        <span className="landing-step-num">3</span>
+                        <h3>Join the session</h3>
+                        <p>Live coding, instant feedback, leaderboard points. Reports and reminders arrive in Discord automatically.</p>
+                    </div>
+                </div>
+            </section>
+
             <section className="landing-cta">
                 <Shield size={28} />
                 <h2>Built for mentors, loved by students.</h2>

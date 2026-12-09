@@ -240,3 +240,65 @@
     border-top: 1px solid rgba(255, 255, 255, 0.06);
     margin-top: auto;
 }
+
+.landing-how {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 72px 24px;
+    text-align: center;
+}
+.landing-how h2 {
+    font-size: 32px;
+    font-weight: 700;
+    margin-bottom: 48px;
+}
+.landing-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 32px;
+    text-align: left;
+}
+.landing-step {
+    position: relative;
+    padding: 28px 24px;
+    border: 1px solid #262b36;
+    border-radius: 14px;
+    background: #14181f;
+}
+.landing-step-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 14px;
+}
+.landing-step h3 {
+    font-size: 17px;
+    font-weight: 600;
+    margin-bottom: 8px;
+    color: #e5e7eb;
+}
+.landing-step p {
+    font-size: 14px;
+    line-height: 1.6;
+    color: #9ca3af;
+    margin: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+    .landing-hero, .landing-features, .landing-how, .landing-cta {
+        animation: landing-fade-up 0.7s ease both;
+    }
+    .landing-features { animation-delay: 0.1s; }
+    .landing-how { animation-delay: 0.2s; }
+    .landing-cta { animation-delay: 0.3s; }
+}
+@keyframes landing-fade-up {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+}

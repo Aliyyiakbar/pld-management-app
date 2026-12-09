@@ -292,8 +292,8 @@ export default function Profile() {
                                     <input
                                         type="text"
                                         value={profileData.discordId}
-                                        onChange={e => setProfileData({ ...profileData, discordId: e.target.value })}
-                                        required
+                                        disabled
+                                        title="Discord identity is verified at registration and cannot be changed"
                                     />
                                 </div>
                             </div>
