@@ -146,11 +146,11 @@ function demoSeed() {
                     { id: 'demo-ws-2', discord: 'aysel.demo', name: 'Aysel Karimova', grade: null, canEdit: true, submissions: [] },
                     { id: 'demo-ws-3', discord: 'tural.demo', name: 'Tural Mammadov', grade: null, canEdit: false, submissions: [] },
                 ],
-                questions: {
-                    easy: [{ id: 'wq-1', text: 'Pair with target sum in sorted array' }],
-                    medium: [{ id: 'wq-2', text: 'Container with most water' }],
-                    hard: [{ id: 'wq-3', text: 'Trapping rain water' }],
-                },
+                questions: [
+                    { id: 'wq-1', topicName: 'Warm-up', text: 'Pair with target sum in a sorted array — solve it in O(n) time and O(1) space. Explain why the two-pointer invariant holds.' },
+                    { id: 'wq-2', topicName: 'Core problem', text: 'Container with most water: given heights, find the max area. Implement it, then walk through why moving the shorter pointer is never worse.' },
+                    { id: 'wq-3', topicName: 'Stretch', text: 'Trapping rain water — compute total trapped water in O(n). Bonus: do it with two pointers instead of precomputed maxima.' },
+                ],
                 workshop_data: {
                     code: '# Pair with target sum — sorted array\n# two pointers: l=0, r=len-1\n\ndef pair_with_sum(arr, target):\n    l, r = 0, len(arr) - 1\n    while l < r:\n        s = arr[l] + arr[r]\n        if s == target:\n            return (arr[l], arr[r])\n        if s < target:\n            l += 1\n        else:\n            r -= 1\n    return None\n\nprint(pair_with_sum([1, 2, 4, 7, 11], 9))\n',
                     language: 'python',
