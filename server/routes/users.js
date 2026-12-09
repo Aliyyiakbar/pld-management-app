@@ -52,7 +52,9 @@ router.get('/mentors', async (req, res) => {
 router.get('/admin', requireRole('admin'), async (req, res) => {
     try {
         const users = await userModel.getAllUsers();
-        res.json(users);
+        // Never leak password hashes, even to admins
+        const safeUsers = users.map(({ password, ...user }) => user);
+        res.json(safeUsers);
     } catch (err) {
         res.status(500).json({ error: err.message });
     }
