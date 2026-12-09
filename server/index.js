@@ -19,7 +19,10 @@ console.log('--------------------');
 assertJwtSecretOrThrow();
 
 const app = express();
-app.set('trust proxy', true); // Trust proxies (Railway/Render) for secure cookies
+// Trust exactly one proxy hop (the Render/Railway load balancer) — enough for
+// secure cookies and real client IPs, but clients can't trivially spoof
+// X-Forwarded-For to bypass IP-based rate limiting (unlike 'true').
+app.set('trust proxy', 1);
 
 // Process-level resilience: a single unhandled rejection or sync throw inside
 // a library must never take the whole API down silently.
