@@ -2,7 +2,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Save, Send, Download, Lightbulb, HelpCircle, BookOpen, PhoneOff, CheckCircle, XCircle } from 'lucide-react';
-import jsPDF from 'jspdf';
 import { generateFeedback } from '../services/aiService';
 import { getSession, saveStudentNotes, saveStudentResult, saveStudentGrade, saveStudentQuestions, endSession, sendToDiscord, sendAllToDiscord, toggleStudentStatus, removeSessionStudent, getAbsenceCounts } from '../api';
 import { useToast } from '../context/ToastContext';
@@ -452,8 +451,9 @@ export default function SessionRun() {
         }
     };
 
-    const handleDownloadPDF = () => {
+    const handleDownloadPDF = async () => {
         if (!session) return;
+        const { default: jsPDF } = await import('jspdf');
         const doc = new jsPDF();
         let y = 10;
         doc.setFontSize(16);

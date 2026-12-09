@@ -5,7 +5,6 @@ import { getQuestionSets, addQuestionSet, deleteQuestionSet, deleteAllQuestionSe
 import { HelpCircle, Trash2, Plus, X, BookOpen, AlertCircle, RefreshCw, FileText, Upload, Edit3, ArrowLeft, Share2, Folder, ChevronRight } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 import { useConfirm } from '../context/ConfirmContext';
-import * as mammoth from 'mammoth';
 
 export default function Questions() {
     const navigate = useNavigate();
@@ -197,6 +196,7 @@ export default function Questions() {
         reader.onload = async (event) => {
             try {
                 const arrayBuffer = event.target.result;
+                const mammoth = await import('mammoth');
                 const result = await mammoth.extractRawText({ arrayBuffer });
                 const text = result.value;
 
