@@ -64,11 +64,17 @@ async function testTempCleanup() {
     const fs = require('fs');
     const path = require('path');
     const tempDir = path.join(__dirname, '..', 'temp');
+    // Snapshot pre-existing entries: the boot sweep deliberately preserves
+    // directories younger than 10 minutes, so a dev's manual experiments
+    // can legitimately be present — only NEW leftovers mean a leak.
+    const preexisting = new Set(fs.existsSync(tempDir) ? fs.readdirSync(tempDir) : []);
     await runCode('python', 'print("cleanup check")');
     // Other test files execute code in parallel — give their in-flight
     // executions a moment to finish and clean up before asserting.
     await new Promise((resolve) => setTimeout(resolve, 750));
-    const leftovers = fs.existsSync(tempDir) ? fs.readdirSync(tempDir).length : 0;
+    const leftovers = fs.existsSync(tempDir)
+        ? fs.readdirSync(tempDir).filter((e) => !preexisting.has(e)).length
+        : 0;
     assert.equal(leftovers, 0, 'temp files must be cleaned up after execution');
     console.log('ok - temp files cleaned up');
 }

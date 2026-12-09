@@ -6,7 +6,7 @@
 // and self-cleaning (every execution gets its own temp subdirectory which
 // is removed afterwards, so compiled artifacts can't accumulate).
 
-const { execFile } = require('child_process');
+const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -39,18 +39,150 @@ if (!fs.existsSync(TEMP_DIR)) {
   }
 }
 
+// spawn-based execFile replacement. We manage the timeout ourselves so that
+// on POSIX the child runs as a process-group leader (detached: true) and the
+// WHOLE GROUP is SIGKILLed on timeout — otherwise a student could background
+// grandchildren (`os.system("python3 x.py &")`) that outlive the killed parent
+// and burn server CPU forever. Windows has no negative-pid group kill; there
+// the direct child is killed and the orphan janitor below is the backstop.
 function execFileAsync(command, args, options) {
   return new Promise((resolve, reject) => {
-    execFile(command, args, options, (error, stdout, stderr) => {
-      if (error) {
-        error.stdout = stdout;
-        error.stderr = stderr;
-        reject(error);
+    const isPosix = process.platform !== 'win32';
+    let child;
+    try {
+      child = spawn(command, args, { ...options, detached: isPosix });
+    } catch (err) {
+      reject(err);
+      return;
+    }
+
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    let timedOut = false;
+
+    const finishTimeout = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      const err = new Error('Process timed out');
+      err.killed = true;
+      err.signal = 'SIGKILL';
+      err.stdout = stdout;
+      err.stderr = stderr;
+      reject(err);
+    };
+
+    const timer = setTimeout(() => {
+      timedOut = true;
+      killTree(child);
+      // A detached grandchild can inherit our stdout/stderr pipes, which
+      // prevents the 'close' event from ever firing even after the direct
+      // child is dead — the promise would hang forever. Destroy the streams
+      // and force-settle after a short grace period.
+      try { child.stdout.destroy(); } catch (e) { /* fine */ }
+      try { child.stderr.destroy(); } catch (e) { /* fine */ }
+      setTimeout(finishTimeout, 500);
+    }, options.timeout);
+    if (timer.unref) timer.unref();
+
+    child.stdout.on('data', (d) => {
+      if (stdout.length < options.maxBuffer) stdout += d.toString();
+    });
+    child.stderr.on('data', (d) => {
+      if (stderr.length < options.maxBuffer) stderr += d.toString();
+    });
+
+    child.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      err.stdout = stdout;
+      err.stderr = stderr;
+      reject(err);
+    });
+
+    const settleClose = (code, signal) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      if (timedOut || signal) {
+        const err = new Error(signal ? `Process killed with ${signal}` : 'Process timed out');
+        err.killed = true;
+        err.signal = signal || 'SIGKILL';
+        err.code = code;
+        err.stdout = stdout;
+        err.stderr = stderr;
+        reject(err);
+      } else if (code !== 0) {
+        const err = new Error(`Process exited with code ${code}`);
+        err.code = code;
+        err.stdout = stdout;
+        err.stderr = stderr;
+        reject(err);
       } else {
         resolve({ stdout, stderr });
       }
+    };
+
+    child.on('close', settleClose);
+
+    // 'exit' fires when the direct child dies; 'close' waits for the stdio
+    // pipes, which a detached grandchild can hold open indefinitely. Treat
+    // 'exit' as authoritative: flush pipes for a short grace period, then
+    // settle with whatever output arrived.
+    child.on('exit', (code, signal) => {
+      setTimeout(() => {
+        if (!settled) {
+          try { child.stdout.destroy(); } catch (e) { /* fine */ }
+          try { child.stderr.destroy(); } catch (e) { /* fine */ }
+          settleClose(code, signal);
+        }
+      }, 300);
     });
   });
+}
+
+function killTree(child) {
+  try {
+    if (process.platform !== 'win32' && child.pid) {
+      // negative pid = the whole process group
+      process.kill(-child.pid, 'SIGKILL');
+    } else {
+      child.kill('SIGKILL');
+    }
+  } catch (e) {
+    try { child.kill('SIGKILL'); } catch (e2) { /* already dead */ }
+  }
+}
+
+// Orphan janitor: any process whose cwd is inside the execution temp dir is
+// by definition student code (legit executions are killed/cleaned before their
+// workDir is removed — a survivor means detached escape). Catches even
+// start_new_session escapees, because detached children inherit the cwd.
+function reapOrphans() {
+  if (process.platform === 'win32') return;
+  let pids;
+  try {
+    pids = fs.readdirSync('/proc').filter((e) => /^\d+$/.test(e));
+  } catch (e) {
+    return; // no /proc (non-linux posix) — best effort only
+  }
+  for (const pid of pids) {
+    try {
+      const cwd = fs.readlinkSync(`/proc/${pid}/cwd`);
+      if (cwd.startsWith(TEMP_DIR)) {
+        process.kill(Number(pid), 'SIGKILL');
+      }
+    } catch (e) { /* process gone or no permission — fine */ }
+  }
+}
+
+// Periodic sweep as a backstop — immediate sweeps can miss a race where the
+// escapee has not been scheduled yet when cleanup runs.
+if (process.platform !== 'win32') {
+  const sweeper = setInterval(reapOrphans, 30000);
+  if (sweeper.unref) sweeper.unref();
 }
 
 function baseOptions(cwd) {
@@ -59,7 +191,6 @@ function baseOptions(cwd) {
     maxBuffer: MAX_OUTPUT,
     cwd,
     env: { PATH: process.env.PATH }, // minimal env, no secrets
-    killSignal: 'SIGKILL'
   };
 }
 
@@ -221,6 +352,7 @@ function cleanup(workDir) {
   } catch (e) {
     // Ignore cleanup errors
   }
+  reapOrphans();
 }
 
 module.exports = { runCode, TIMEOUT };
