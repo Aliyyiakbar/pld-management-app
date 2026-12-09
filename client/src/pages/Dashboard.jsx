@@ -178,8 +178,15 @@ export default function Dashboard() {
         }
 
         const validStudents = students.filter(s => s.name.trim() && s.discord.trim());
+        const incompleteStudents = students.filter(s => s.name.trim() && !s.discord.trim());
         if (!isFuture && !validStudents.length) {
+            if (incompleteStudents.length) {
+                return toast.error("Discord username is required for each student");
+            }
             return toast.error("Add at least one student for today's session");
+        }
+        if (incompleteStudents.length) {
+            return toast.error("Discord username is required for each student");
         }
 
         try {
@@ -505,7 +512,7 @@ export default function Dashboard() {
                                 </button>
                                 <button
                                     className="btn-new-pld-welcome"
-                                    style={{ background: 'rgba(99,102,241,0.35)' }}
+                                    style={{ background: 'rgba(0,0,0,0.35)' }}
                                     onClick={() => setShowRandom(true)}
                                 >
                                     <Shuffle size={18} />
