@@ -31,7 +31,8 @@ router.get('/', async (req, res) => {
         const sets = await questionModel.getQuestionSets(req.user.id);
         res.json(sets);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -71,7 +72,8 @@ router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
         const set = await questionModel.addQuestionSet(req.user.id, topic, questions, major);
         res.json(set);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -112,7 +114,8 @@ router.put('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
         if (!set) return res.status(404).json({ error: 'Question set not found' });
         res.json(set);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -154,7 +157,8 @@ router.put('/:id/share', requireAnyRole('mentor', 'admin'), async (req, res) => 
         const set = await questionModel.shareQuestionSet(req.params.id, req.user.id, targetMentorIds);
         res.json(set);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -175,7 +179,8 @@ router.delete('/all', requireAnyRole('mentor', 'admin'), async (req, res) => {
         await questionModel.deleteAllQuestionSets(req.user.id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -203,7 +208,8 @@ router.delete('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
         if (!deleted) return res.status(404).json({ error: 'Question set not found' });
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 

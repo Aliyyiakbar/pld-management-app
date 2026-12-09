@@ -30,7 +30,8 @@ exports.createSession = async (req, res) => {
         const session = await sessionModel.createSession(req.user.id, groupName, students || [], topicIds || [], createdAt, scheduledTime, createdAt, sessionMajor, customQuestions || []);
         res.json(session);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -55,7 +56,7 @@ exports.getMySessions = async (req, res) => {
         res.json(sessions);
     } catch (err) {
         console.error('[getMySessions] Error:', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -68,7 +69,8 @@ exports.getJoinableSessions = async (req, res) => {
         const sessions = await sessionModel.getJoinableSessions(fullUser.discordId);
         res.json(sessions);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -102,7 +104,8 @@ exports.joinSession = async (req, res) => {
         const updatedSession = await sessionModel.joinSession(id, studentData);
         res.json(updatedSession);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -123,7 +126,8 @@ exports.getSession = async (req, res) => {
 
         res.json(session);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -135,7 +139,8 @@ exports.updateNote = async (req, res) => {
         if (!updated) return res.status(404).json({ error: 'Student or Session not found' });
         res.json(updated);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -153,7 +158,8 @@ exports.updateGrade = async (req, res) => {
         if (!updated) return res.status(404).json({ error: 'Student or Session not found' });
         res.json(updated);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -170,7 +176,8 @@ exports.updateQuestions = async (req, res) => {
         if (!updated) return res.status(404).json({ error: 'Student or Session not found' });
         res.json(updated);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -182,7 +189,8 @@ exports.saveResult = async (req, res) => {
         const updated = await sessionModel.updateStudentResult(sessionId, studentId, result);
         res.json(updated);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -192,7 +200,8 @@ exports.endSession = async (req, res) => {
         await sessionModel.completeSession(id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -202,7 +211,8 @@ exports.deleteSession = async (req, res) => {
         await sessionModel.deleteSession(id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -215,7 +225,7 @@ exports.updateSession = async (req, res) => {
         res.json(updated);
     } catch (err) {
         console.error('Error in updateSession:', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -228,7 +238,8 @@ exports.removeStudent = async (req, res) => {
         }
         res.json(updatedSession);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -237,7 +248,8 @@ exports.deleteAllSessions = async (req, res) => {
         await sessionModel.deleteAllSessions(req.user.id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -380,7 +392,8 @@ exports.sendFeedback = async (req, res) => {
         res.json(result);
 
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -396,7 +409,8 @@ exports.toggleStatus = async (req, res) => {
 
         res.json(updatedStudent);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -538,7 +552,7 @@ exports.sendAllFeedback = async (req, res) => {
 
     } catch (err) {
         console.error('[Batch Send] Error:', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -548,7 +562,8 @@ exports.getLeaderboard = async (req, res) => {
         const leaderboard = await sessionModel.getLeaderboard(major);
         res.json(leaderboard);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -639,7 +654,7 @@ exports.addStudent = async (req, res) => {
         res.json(updatedSession);
     } catch (err) {
         console.error('Error adding student:', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -683,6 +698,6 @@ exports.updateWorkshopCode = async (req, res) => {
         res.json(updated);
     } catch (err) {
         console.error('Error in updateWorkshopCode:', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Internal server error' });
     }
 };

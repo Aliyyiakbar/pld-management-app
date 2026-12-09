@@ -188,7 +188,8 @@ exports.register = async (req, res) => {
             }
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -217,7 +218,8 @@ exports.adminLogin = async (req, res) => {
         );
         res.json({ accessToken, user: { id: 'admin-user', username: 'admin', role: 'admin' } });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -403,7 +405,8 @@ exports.requestPasswordReset = async (req, res) => {
             return res.status(500).json({ error: 'Failed to send DM. Please allow DMs from this server.' });
         }
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -460,7 +463,8 @@ exports.resetPassword = async (req, res) => {
 
         res.json({ success: true, message: 'Password updated successfully. You can now login.' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 

@@ -71,7 +71,8 @@ router.get('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
             }
         });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -117,7 +118,8 @@ router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
 
         res.json(student);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -171,7 +173,8 @@ router.post('/bulk', requireAnyRole('mentor', 'admin'), async (req, res) => {
 
         res.json(results);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -213,7 +216,8 @@ router.put('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
         if (!student) return res.status(404).json({ error: 'Student not found' });
         res.json(student);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -249,7 +253,8 @@ router.delete('/all', requireAnyRole('mentor', 'admin'), async (req, res) => {
         await studentModel.deleteAllStudents(ids, req.user.id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -276,7 +281,8 @@ router.delete('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
         await studentModel.deleteStudentOwned(req.params.id, req.user.id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 

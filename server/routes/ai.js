@@ -441,6 +441,7 @@ router.post('/generate-practice', authMiddleware, aiLimiter, async (req, res) =>
         
         res.json({ questions });
     } catch (err) {
+        console.error('[ERROR]', err);
         res.status(500).json({ error: 'Failed to generate questions' });
     }
 });
@@ -489,6 +490,7 @@ router.post('/evaluate-practice', authMiddleware, aiLimiter, async (req, res) =>
         
         res.json(evaluation);
     } catch (err) {
+        console.error('[ERROR]', err);
         res.status(500).json({ error: 'Failed to evaluate answer' });
     }
 });
@@ -541,6 +543,7 @@ router.post('/chat-tutor', authMiddleware, aiLimiter, async (req, res) => {
         const response = await askAI(prompt, TUTOR_SYSTEM_PROMPT);
         res.json({ content: response });
     } catch (err) {
+        console.error('[ERROR]', err);
         res.status(500).json({ error: 'Tutor unavailable' });
     }
 });

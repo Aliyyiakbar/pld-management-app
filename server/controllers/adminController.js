@@ -8,7 +8,8 @@ exports.getUsers = async (req, res) => {
         const safeUsers = users.map(({ password, ...user }) => user);
         res.json(safeUsers);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -21,6 +22,7 @@ exports.removeUser = async (req, res) => {
         await deleteUser(id);
         res.json({ success: true, message: 'User deleted successfully' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };

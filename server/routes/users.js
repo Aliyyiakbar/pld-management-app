@@ -31,7 +31,8 @@ router.get('/mentors', async (req, res) => {
         const mentors = await userModel.getMentors();
         res.json(mentors);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -56,7 +57,8 @@ router.get('/admin', requireRole('admin'), async (req, res) => {
         const safeUsers = users.map(({ password, ...user }) => user);
         res.json(safeUsers);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -86,7 +88,8 @@ router.delete('/admin/:id', requireRole('admin'), async (req, res) => {
         await userModel.deleteUser(req.params.id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 

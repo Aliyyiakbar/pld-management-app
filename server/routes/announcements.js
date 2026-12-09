@@ -136,7 +136,7 @@ router.post('/', requireAnyRole('mentor', 'admin'), async (req, res) => {
         res.json(ann);
     } catch (err) {
         console.error('Create announcement error:', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -164,7 +164,8 @@ router.get('/', async (req, res) => {
         const data = await announcementModel.getAnnouncementsForStudent(discordId);
         res.json(data);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -192,7 +193,8 @@ router.delete('/:id', requireAnyRole('mentor', 'admin'), async (req, res) => {
         await announcementModel.deleteAnnouncement(req.params.id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -290,7 +292,7 @@ router.post('/notify-groups', requireAnyRole('mentor', 'admin'), async (req, res
 
     } catch (err) {
         console.error('Notify groups error:', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 

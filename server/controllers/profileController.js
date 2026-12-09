@@ -11,7 +11,8 @@ exports.getProfile = async (req, res) => {
         const { password, ...safeUser } = user;
         res.json(safeUser);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -60,7 +61,8 @@ exports.updateProfile = async (req, res) => {
         const { password, ...safeUser } = updatedUser;
         res.json({ message: 'Profile updated successfully', user: safeUser });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -92,7 +94,7 @@ exports.updateAvatar = async (req, res) => {
         res.json({ message: avatarValue ? 'Avatar updated successfully' : 'Avatar removed successfully' });
     } catch (err) {
         console.error('[ProfileController] Update avatar error:', err);
-        res.status(500).json({ error: err.message });
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -129,6 +131,7 @@ exports.changePassword = async (req, res) => {
 
         res.json({ message: 'Password changed successfully' });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };

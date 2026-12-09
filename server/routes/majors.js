@@ -27,7 +27,8 @@ router.get('/', async (req, res) => {
         const majors = await majorModel.getMajors();
         res.json(majors);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -61,7 +62,8 @@ router.post('/', authMiddleware, requireAnyRole('mentor', 'admin'), async (req, 
         const major = await majorModel.addMajor(name);
         res.json(major);
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
@@ -88,7 +90,8 @@ router.delete('/:id', authMiddleware, requireAnyRole('mentor', 'admin'), async (
         await majorModel.deleteMajor(req.params.id);
         res.json({ success: true });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error('[ERROR]', err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 });
 
