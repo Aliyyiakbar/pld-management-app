@@ -96,15 +96,16 @@ exports.register = async (req, res) => {
         // DM code verification (/register + /verify) within the last 15 minutes.
         // Without this check anyone could register an account bound to another
         // person's Discord username — including a mentor's — and inherit their role.
+        const isDemo = process.env.PLD_DEMO_MODE === '1';
         const proof = verifications[discordId];
-        if (!proof || proof.verified !== true || proof.type === 'password_reset' || (proof.expiresAt && proof.expiresAt < Date.now())) {
+        if (!isDemo && (!proof || proof.verified !== true || proof.type === 'password_reset' || (proof.expiresAt && proof.expiresAt < Date.now()))) {
             return res.status(403).json({ error: 'Discord account not verified. Please verify your Discord account first.' });
         }
 
         let role = 'student';
         const client = req.discordClient;
-        
-        if (!client || !client.isReady()) {
+
+        if (!isDemo && (!client || !client.isReady())) {
             return res.status(503).json({ error: 'Discord verification service is currently unavailable. Please try again later.' });
         }
 
@@ -112,7 +113,14 @@ exports.register = async (req, res) => {
         const studentRoleId = process.env.DISCORD_STUDENT_ROLE_ID;
         const mentorRoleId = process.env.DISCORD_MENTOR_ROLE_ID;
 
+        if (isDemo) {
+            // demo mode: no Discord bot exists — everyone registers as a student
+            console.log(`[DEMO] Registering ${username} as student (Discord verification skipped)`);
+        }
         try {
+            if (isDemo) {
+                // skip guild resolution entirely
+            } else {
             const guild = client.guilds.cache.get(guildId);
             if (!guild) {
                 return res.status(500).json({ error: 'System is not configured with a valid Discord server.' });
@@ -129,6 +137,7 @@ exports.register = async (req, res) => {
                 role = 'mentor';
             } else if (member.roles.cache.has(studentRoleId)) {
                 role = 'student';
+            }
             }
         } catch (discordErr) {
             console.error("Failed to fetch discord role on register:", discordErr);
