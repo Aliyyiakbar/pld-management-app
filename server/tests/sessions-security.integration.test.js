@@ -13,7 +13,8 @@ const session = {
     groupName: 'Graphs PLD',
     status: 'active',
     students: [
-        { id: 'st-1', name: 'Aysel', discord: 'aysel', status: 'present', result: null, grade: null }
+        { id: 'st-1', name: 'Aysel', discord: 'aysel', status: 'present', result: null, grade: null },
+        { id: 'st-2', name: 'Tural', discord: 'tural', status: 'present', result: 'weak on graphs', grade: 2, notes: 'private mentor note', feedback: 'secret feedback', submissions: { 0: { code: 'x' } } }
     ]
 };
 
@@ -90,6 +91,9 @@ async function request(method, path, token, body) {
         },
         body: body ? JSON.stringify(body) : undefined
     });
+    if (request.returnBody) {
+        return { status: res.status, body: await res.json().catch(() => null) };
+    }
     return res.status;
 }
 
@@ -140,6 +144,31 @@ async function run() {
         assert.equal(await request('DELETE', '/session-1/students/st-1', TOKENS.otherMentor), 403, 'other mentor cannot remove student');
         assert.equal(await request('DELETE', '/session-1/students/st-1', TOKENS.owner), 200, 'owner can remove student');
         console.log('ok - student removal ownership enforced end-to-end');
+
+        // privacy: a student member must not see other students' performance data
+        request.returnBody = true;
+        const memberView = await request('GET', '/session-1', TOKENS.member);
+        request.returnBody = false;
+        assert.equal(memberView.status, 200);
+        const other = memberView.body.students.find(s => s.discord === 'tural');
+        const self = memberView.body.students.find(s => s.discord === 'aysel');
+        assert.ok(other, 'teammate entry present');
+        assert.equal(other.grade, undefined, 'teammate grade stripped');
+        assert.equal(other.notes, undefined, 'teammate notes stripped');
+        assert.equal(other.feedback, undefined, 'teammate feedback stripped');
+        assert.equal(other.submissions, undefined, 'teammate submissions stripped');
+        assert.equal(other.name, 'Tural', 'teammate name still visible');
+        assert.ok(self, 'own entry present');
+        console.log('ok - student privacy strip enforced end-to-end');
+
+        // owner mentor still sees everything
+        request.returnBody = true;
+        const ownerView = await request('GET', '/session-1', TOKENS.owner);
+        request.returnBody = false;
+        const ownerOther = ownerView.body.students.find(s => s.discord === 'tural');
+        assert.equal(ownerOther.grade, 2, 'mentor sees grades');
+        assert.equal(ownerOther.notes, 'private mentor note', 'mentor sees notes');
+        console.log('ok - mentor full visibility preserved end-to-end');
     } finally {
         await teardown();
     }
