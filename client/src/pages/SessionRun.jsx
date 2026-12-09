@@ -214,31 +214,39 @@ export default function SessionRun() {
         setGenerating(true);
         const newResults = { ...results };
 
-        try {
-            for (const student of session.students) {
-                if (student.status === 'absent') {
-                    console.log(`Skipping AI report for absent student: ${student.name}`);
-                    continue;
-                }
-                if (newResults[student.id]) continue;
+        const failed = [];
+        let generated = 0;
+        for (const student of session.students) {
+            if (student.status === 'absent') {
+                console.log(`Skipping AI report for absent student: ${student.name}`);
+                continue;
+            }
+            if (newResults[student.id]) continue;
 
-                setGeneratingStudent(student.id);
-
+            setGeneratingStudent(student.id);
+            try {
                 const feedback = await generateFeedback(student.name, session.topicName || session.groupName, student.notes || "Participated in session.");
                 newResults[student.id] = feedback;
                 setResults({ ...newResults }); // Update UI progressively
-
                 await saveStudentResult(session.id, student.id, feedback);
+                generated += 1;
+            } catch (err) {
+                // AI failure must never save or send substitute text — skip
+                // this student, report the failure, continue with the rest.
+                console.error(`Feedback generation failed for ${student.name}:`, err);
+                failed.push(student.name);
             }
+        }
+        setGeneratingStudent(null);
+        setGenerating(false);
 
-            fetchSession(); // Refresh status
+        fetchSession(); // Refresh status
+        if (failed.length === 0 && generated > 0) {
             toast.success("Reports generated!");
-        } catch (err) {
-            console.error('Error generating feedback:', err);
-            toast.error("Failed to generate some reports. Please try again.");
-        } finally {
-            setGeneratingStudent(null);
-            setGenerating(false);
+        } else if (failed.length > 0 && generated > 0) {
+            toast.error(`Generated ${generated}, failed for: ${failed.join(', ')}`);
+        } else if (failed.length > 0) {
+            toast.error(`Feedback generation failed for: ${failed.join(', ')}`);
         }
     };
 

@@ -2,6 +2,7 @@ const userModel = require('../models/userModel');
 const sessionModel = require('../models/sessionModel');
 const { EmbedBuilder, AttachmentBuilder } = require('discord.js');
 const { buildPlainTextReport, buildPlainTextAbsence } = require('../utils/reportText');
+const { assertValidReportText } = require('../utils/reportText');
 
 exports.createSession = async (req, res) => {
     try {
@@ -353,6 +354,11 @@ exports.sendFeedback = async (req, res) => {
         // This endpoint is for AI result feedback.
 
         if (!student.result) return res.status(400).json({ error: 'No feedback generated to send' });
+        try {
+            assertValidReportText(student.result);
+        } catch {
+            return res.status(400).json({ error: 'Saved feedback failed validation (looks like placeholder/error text) — regenerate before sending' });
+        }
         if (!student.discord) return res.status(400).json({ error: 'No Discord username provided' });
 
         const senderId = (req.user.id === 'admin' || req.user.id === 'admin-user') ? (session.mentorId || session.mentor_id) : req.user.id;
@@ -514,6 +520,16 @@ exports.sendAllFeedback = async (req, res) => {
 
             // Normal Feedback Logic for Present Students
             if (student.result && student.discord) {
+                try {
+                    assertValidReportText(student.result);
+                } catch {
+                    return {
+                        student: student.name,
+                        success: false,
+                        error: 'Saved feedback failed validation (placeholder/error text) — regenerate before sending',
+                        type: 'feedback'
+                    };
+                }
                 const feedbackEmbed = new EmbedBuilder()
                     .setColor('#2ecc71') // Emerald Green
                     .setTitle('📝 PLD Performance Report')

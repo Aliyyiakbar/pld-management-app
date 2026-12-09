@@ -11,7 +11,10 @@ const PLACEHOLDER_PATTERNS = [
     /placeholder/i,
     /AI not configured/i,
     /dummy text/i,
-    /sample feedback/i
+    /sample feedback/i,
+    /failed to generate feedback/i,
+    /feedback generation failed/i,
+    /network error/i
 ];
 
 /**

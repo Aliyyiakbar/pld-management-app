@@ -5,13 +5,13 @@ import api from '../api';
  * Generates a friendly Discord feedback message via server-side AI
  */
 export async function generateFeedback(studentName, projectName, mentorNotes) {
-    try {
-        const data = await api.post('/api/ai/generate-feedback', { studentName, projectName, mentorNotes });
-        return data.feedback || "Failed to generate feedback.";
-    } catch (err) {
-        console.error("AI Generation Error:", err);
-        return "Failed to generate feedback due to network error.";
-    }
+    // Throws on failure — callers must NOT save or send anything when the AI
+    // fails. Returning error-looking text here previously caused literal
+    // "Failed to generate feedback." strings to be saved as student results
+    // and sent over Discord.
+    const data = await api.post('/api/ai/generate-feedback', { studentName, projectName, mentorNotes });
+    if (!data.feedback) throw new Error('Empty feedback from AI');
+    return data.feedback;
 }
 
 /**
