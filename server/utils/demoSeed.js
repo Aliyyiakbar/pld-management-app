@@ -128,9 +128,9 @@ function demoSeed() {
                 status: 'active',
                 createdAt: now,
                 students: [
-                    { id: 'demo-st-1', discord: 'demo.student', name: 'Demo Student', grade: 4, notes: 'Good progress on arrays', feedback: 'Solid session — work on edge cases.', result: 'Solid session — work on edge cases. Your array rotation logic was correct but the off-by-one cost time.', answeredQuestions: 2, incorrectQuestions: 1 },
-                    { id: 'demo-st-2', discord: 'aysel.demo', name: 'Aysel Karimova', grade: 5, notes: '', feedback: 'Excellent problem decomposition.', result: 'Excellent problem decomposition — clear brute-force-to-optimal progression.', answeredQuestions: 3, incorrectQuestions: 0 },
-                    { id: 'demo-st-3', discord: 'tural.demo', name: 'Tural Mammadov', grade: 3, notes: '', feedback: 'Review two-pointer technique.', result: 'Review the two-pointer technique — the sorted-pair problem took too long for the difficulty.', answeredQuestions: 2, incorrectQuestions: 1 },
+                    { id: 'demo-st-1', discord: 'demo.student', name: 'Demo Student', grade: 4, notes: 'Good progress on arrays', feedback: 'Solid session — work on edge cases.', result: 'Solid session — work on edge cases. Your array rotation logic was correct but the off-by-one cost time.', answeredQuestions: ['demo-q-1', 'demo-q-2'], incorrectQuestions: ['demo-q-3'] },
+                    { id: 'demo-st-2', discord: 'aysel.demo', name: 'Aysel Karimova', grade: 5, notes: '', feedback: 'Excellent problem decomposition.', result: 'Excellent problem decomposition — clear brute-force-to-optimal progression.', answeredQuestions: ['demo-q-1', 'demo-q-2', 'demo-q-3'], incorrectQuestions: [] },
+                    { id: 'demo-st-3', discord: 'tural.demo', name: 'Tural Mammadov', grade: 3, notes: '', feedback: 'Review two-pointer technique.', result: 'Review the two-pointer technique — the sorted-pair problem took too long for the difficulty.', answeredQuestions: ['demo-q-1', 'demo-q-2'], incorrectQuestions: ['demo-q-3'] },
                 ],
                 topicName: 'Arrays & Strings',
                 topicNames: ['Arrays & Strings'],

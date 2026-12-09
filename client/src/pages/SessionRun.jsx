@@ -356,8 +356,8 @@ export default function SessionRun() {
         if (!session?.students?.[currentIndex]) return;
         const student = session.students[currentIndex];
 
-        let newAnswered = [...(student.answeredQuestions || [])];
-        let newIncorrect = [...(student.incorrectQuestions || [])];
+        let newAnswered = [...(Array.isArray(student.answeredQuestions) ? student.answeredQuestions : [])];
+        let newIncorrect = [...(Array.isArray(student.incorrectQuestions) ? student.incorrectQuestions : [])];
 
         const isAnswered = newAnswered.includes(questionId);
         const isIncorrect = newIncorrect.includes(questionId);
@@ -806,8 +806,10 @@ export default function SessionRun() {
                                 const firstIdx = session.questions.findIndex(x => x.id === q.id);
                                 const qId = (q.id && firstIdx === idx) ? q.id : (q.id ? `${q.id}_${idx}` : idx);
 
-                                const isAnswered = currentStudent.answeredQuestions && currentStudent.answeredQuestions.includes(qId);
-                                const isIncorrect = currentStudent.incorrectQuestions && currentStudent.incorrectQuestions.includes(qId);
+                                const answeredArr = Array.isArray(currentStudent.answeredQuestions) ? currentStudent.answeredQuestions : [];
+                                const isAnswered = answeredArr.includes(qId);
+                                const incorrectArr = Array.isArray(currentStudent.incorrectQuestions) ? currentStudent.incorrectQuestions : [];
+                                const isIncorrect = incorrectArr.includes(qId);
 
                                 let bgColor = 'var(--bg-app)';
                                 let borderColor = 'var(--color-primary)';
